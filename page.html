@@ -1,0 +1,519 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plant Jammer</title>
+<meta name="description" content="Pick what you have, fine-tune the flavour, get a recipe.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--mint:#45DFB1;--pale:#CFF5E8;--deep:#0B5A49;--teal:#0F7F6B;--ink:#17211F;--soft:#5B6664;--c0:#0F8571;--c1:#E0445C;--c2:#B8327A;--c3:#D9620B;--h:128px}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+body{color-scheme:light;background:#fff;color:var(--ink);font:16px/1.4 "Work Sans",-apple-system,sans-serif;touch-action:manipulation;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:3px solid var(--deep);outline-offset:-3px}
+svg{display:block;overflow:visible}svg *{vector-effect:non-scaling-stroke;stroke-width:1.7px}
+/* The mint bar scrolls away; the column names and your picks stay, right on top of the ingredients. */
+header{display:contents}.bar{background:var(--mint);color:#06392E}.dock{position:sticky;top:0;z-index:5}
+.in{max-width:640px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 0;min-height:48px}
+h1{font-size:21px;font-weight:600;white-space:nowrap}
+.clear{min-height:44px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.tb{display:flex;align-items:center;gap:4px}.ic{position:relative;width:44px;height:44px;display:grid;place-items:center}.ic svg{width:24px;height:24px;stroke:currentColor}
+.ic i{position:absolute;right:1px;top:3px;min-width:19px;height:19px;border-radius:10px;background:var(--deep);color:#fff;font:600 13px/19px "Work Sans",sans-serif;text-align:center}.ic[aria-expanded=true]{background:#06392E1f;border-radius:50%}
+.find{padding:0 16px 10px}.find input{width:100%;height:46px;border:0;border-radius:23px;padding:0 18px;background:#fff;color:var(--ink)}
+input::placeholder{color:var(--soft)}
+.cols{background:#DDE3E1;color:#26302E}.cols .in{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;font-size:14px;font-weight:500;line-height:28px}
+.picks{background:#fff;border-bottom:3px solid var(--mint);max-height:42vh;overflow-y:auto}.picks .in{display:grid;grid-template-columns:repeat(4,1fr)}
+.picks .in>div{padding:4px 3px;display:flex;flex-direction:column;gap:3px}
+.p{position:relative;display:block;width:100%;height:54px;border-radius:10px;background:var(--mint);color:#06392E;font-size:13px;font-weight:500;line-height:16px;padding:3px 2px 0}
+.p svg{width:29px;height:29px;margin:0 auto;color:#06392E}.p span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p i{position:absolute;right:5px;top:1px;font-style:normal;font-size:15px}
+.p.new{animation:pop .3s}@keyframes pop{from{transform:scale(.6);opacity:.3}}
+/* Many in one column: names only, so the waterfall stays in view. */
+.tight .p{height:36px;line-height:36px;padding:0 16px 0 4px}.tight .p svg{display:none}.tight .p i{top:0;right:4px}.tight .none{height:36px}
+.none{height:54px;border:1.5px dashed #9FB0AB;border-radius:10px;color:var(--soft);font-size:13px;line-height:1.1;display:grid;place-items:center;text-align:center}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center;padding:4px 16px 8px}
+select{font:inherit;font-size:16px;width:100%;height:44px;border:1.5px solid #B9C6C2;border-radius:22px;background:#fff;color:var(--ink);padding:0 26px 0 12px;text-overflow:ellipsis;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23162220' stroke-width='1.8'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 11px center}
+select.on{background-color:var(--pale);border-color:var(--teal);font-weight:600}
+.wild-switch{flex:none;min-height:44px;display:flex;align-items:center;gap:8px;font-size:15px}
+.tools .clear{justify-self:end}.wild-switch i{width:40px;height:24px;border-radius:12px;background:#3F7D6E;position:relative;transition:background .15s}
+.wild-switch i:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+.wild-switch[aria-checked=true] i{background:#06392E}.wild-switch[aria-checked=true] i:after{transform:translateX(16px)}
+.say{padding:0 16px 11px;font-size:15px;line-height:1.35}.say b{font-weight:600}
+#list{position:relative}
+.t{position:absolute;left:0;top:0;width:25%;height:var(--h);padding:9px 1px 0;display:flex;flex-direction:column;align-items:center;text-align:center;background:#fff;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .12s}
+.t svg{width:52px;height:52px;flex:none}
+.t b{letter-spacing:-.012em;font-size:14px;line-height:1.12;font-weight:500;margin-top:5px;max-width:100%;overflow-wrap:break-word;hyphens:auto}
+.t small{font-size:13px;line-height:1.1;color:var(--teal);margin-top:3px;max-width:100%}
+.t:nth-child(1n){color:var(--ink)}.c0 svg{color:var(--c0)}.c1 svg{color:var(--c1)}.c2 svg{color:var(--c2)}.c3 svg{color:var(--c3)}svg.c0{color:var(--c0)}svg.c1{color:var(--c1)}svg.c2{color:var(--c2)}svg.c3{color:var(--c3)}
+.t.good{background:var(--pale)}.t.good small{color:var(--deep)}
+.t.low{background:#F4F5F5}.t.bad small{color:#A3243A}
+.t.wild{background:#FFF1B8}.t.wild small{color:#6B4A00}
+.t:active{background:var(--mint)}
+.t.gone{opacity:0;pointer-events:none;visibility:hidden}
+footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
+#pick{padding-bottom:90px}
+#go{position:fixed;right:max(18px,calc(50vw - 302px));bottom:26px;z-index:6;width:76px;height:76px;border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 5px 18px #06392e55;display:grid;place-items:center;transition:transform .2s}
+#go svg{width:34px;height:34px;stroke:currentColor;margin-left:4px}#go:active{transform:scale(.93)}
+[hidden]{display:none!important}
+/* Flavour: the counter (mint), the taste (white). Recipe: the plate (deep green), the other two dishes (pale). */
+.flavour #plate,.flavour .others,.flavour .foot,.recipe .counter,.recipe .taste{display:none}
+.flavour{padding-bottom:96px}
+.steps3{background:var(--mint);color:#06392E}.recipe .steps3{background:var(--deep);color:#fff}
+.steps3 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:6px}
+.steps3 button{min-height:46px;display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;border-bottom:3px solid #06392E33}
+.recipe .steps3 button{border-color:#ffffff40}.steps3 [aria-current]{font-weight:700;border-color:currentColor!important}
+.steps3 i{font-style:normal;font-size:14px;font-weight:600;width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;background:#06392E1c}.recipe .steps3 i{background:#ffffff2e}
+.steps3 [aria-current] i{background:#06392E;color:#fff}.recipe .steps3 [aria-current] i{background:#fff;color:var(--deep)}
+.recipe .steps3 :focus-visible{outline-color:#fff}
+.flavour .undo{position:fixed;left:max(12px,calc(50vw - 308px));bottom:38px;width:min(490px,100vw - 124px);margin:0;padding-left:16px;line-height:1.15}.flavour .undo button{padding:0 10px}
+#cook{--serif:"Fraunces",Georgia,serif}
+#cook .in{padding-inline:16px}
+#cook h2{font-size:25px;line-height:1.15;font-weight:600;text-wrap:balance}
+.lab{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.counter{background:var(--mint);color:#06392E;padding:14px 0 22px}
+.counter .clear{margin-left:-2px}
+.counter h2{margin-top:6px}.hint{font-size:15px;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:12px}
+.tile{position:relative;display:block;width:100%;min-height:70px;border-radius:10px;background:#fff;color:var(--ink);font-size:13px;font-weight:500;line-height:1.15;padding:6px 0 5px;text-align:center;letter-spacing:-.025em}
+.tile svg{width:34px;height:34px;margin:0 auto 2px}.tile span{display:block;overflow-wrap:break-word;hyphens:auto}
+.tile i{position:absolute;right:6px;top:1px;font-style:normal;font-size:17px;line-height:22px;color:var(--soft)}
+button.tile:active{transform:scale(.94)}
+.tile.out{background:none;box-shadow:inset 0 0 0 1.5px #06392E;border-radius:10px}.tile.out span{text-decoration:line-through}.tile.out i{color:#06392E}
+.tile.out{background:repeating-linear-gradient(135deg,#ffffff55 0 6px,#ffffff00 6px 12px)}
+.grp{margin-top:12px}.grp .lab{display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{display:flex;align-items:center;padding:0 14px;gap:9px;height:44px;border-radius:22px;background:#ffffffb3;box-shadow:inset 0 0 0 1.5px #06392E55;font-size:15px;font-weight:500;overflow:hidden}
+.chip .nm{text-decoration:line-through;text-decoration-thickness:1.5px}.chip .x{font-size:19px;color:#06392E}
+.chip.kept{background:var(--deep);color:#fff;box-shadow:none}.chip.kept .nm{text-decoration:none}.chip.kept .x{color:#fff}
+.chip.more{background:none;text-decoration:underline;text-underline-offset:3px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin-top:16px}
+.cta{min-height:52px;padding:0 26px;border-radius:26px;background:var(--deep);color:#fff;font-size:17px;font-weight:600;box-shadow:0 4px 14px #06392e44}.cta:active{transform:scale(.97)}
+.note{margin-top:14px;font-size:16px}.note b{font-weight:600}
+.acts.small{margin-top:8px}.acts.small .cta{min-height:44px;padding:0 20px;font-size:16px;box-shadow:none}
+.taste{padding:26px 0 30px}.taste .lab,.sheet .lab{color:var(--teal)}
+.ring{display:block;width:min(100%,360px);height:auto;margin:4px auto 0}
+.ring text{font:600 16px "Work Sans",sans-serif;fill:var(--ink);stroke:none}
+.ring .bed{fill:#DDF6EE;stroke:#fff;stroke-width:5px}.ring .lv{fill:var(--mint);stroke:#fff;stroke-width:5px;transform-origin:180px 150px;transform:scale(.3);transition:transform .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--d)*60ms)}
+.ring .ico{color:var(--deep);transition:opacity .4s .5s}.ring .hub{fill:#fff;stroke:none}
+.ring .gap,.ring .q{display:none}.ring .gap{fill:#fff;stroke:var(--deep);stroke-width:1.6px;stroke-dasharray:5 5}.ring .q{font:600 30px var(--serif);fill:var(--deep)}
+.ring .miss .gap,.ring .miss .q{display:block}.ring .miss .bed{fill:#fff}.ring .miss .lv,.ring .miss .ico{opacity:0}
+.ring.still .lv,.ring.still .ico{transition:none}.ring.still .ico{opacity:0}
+.lead{font-size:19px;line-height:1.3;font-weight:500;text-align:center;text-wrap:balance;margin-top:2px}
+.duos{display:grid;gap:6px;margin-top:20px}.duos .lab{margin-bottom:2px}
+.duo{display:flex;align-items:center;gap:10px;min-height:40px}.duo svg{width:34px;height:34px;flex:none}.duo svg+svg{margin-left:-8px}.duo.bad{color:#8F1D33}.duo.bad b{font-weight:600}
+.tip{margin-top:20px;border-top:2px dashed var(--mint);padding-top:16px}.tip p{font-size:17px;font-weight:500}
+.adds{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.add{min-height:46px;border-radius:23px;background:var(--pale);color:#06392E;padding:0 16px 0 8px;font-weight:500;display:flex;align-items:center;gap:6px}.add svg{width:30px;height:30px}.add:before{content:"+";font-size:20px;font-weight:400;margin-left:4px}.add:active{background:var(--mint)}
+.slot{margin-top:14px}.add.pick{background:#fff;box-shadow:inset 0 0 0 1.5px #0B5A4966}.add.pick[aria-pressed=true]{background:var(--mint);box-shadow:none}.add.pick[aria-pressed=true]:before{content:"✓";font-size:17px;font-weight:600}
+.add.pick[aria-pressed=true] svg{color:#06392E}.add.pick:disabled{opacity:.4;box-shadow:inset 0 0 0 1.5px #0B5A4933}
+.hero{background:var(--deep);color:#fff;padding:26px 0 30px;scroll-margin-top:0}
+.hero .in:after{content:"";display:block;clear:both}
+.hero .lab{color:var(--mint)}.when{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:17px}.when svg{width:20px;height:20px;stroke:currentColor}
+.dishp{float:right;shape-outside:circle(50%);shape-margin:12px;width:112px;height:112px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px #ffffff2e;position:relative;margin:2px 6px 8px 14px}
+.dishp svg{position:absolute;width:44px;height:44px}.dishp svg:nth-child(1){left:34px;top:10px}.dishp svg:nth-child(2){left:11px;top:52px}.dishp svg:nth-child(3){left:57px;top:52px}
+.dishp.n1 svg{width:64px;height:64px;left:24px;top:24px}.dishp.n2 svg:nth-child(1){left:12px;top:34px}.dishp.n2 svg:nth-child(2){left:56px;top:34px}
+#cook .hero h2{outline:0;font-family:var(--serif);font-weight:600;font-size:46px;line-height:1;letter-spacing:-.01em;margin-top:14px;text-wrap:balance}
+#cook .hero h2 em{display:block;font-style:italic;font-weight:500;font-size:25px;line-height:1.2;letter-spacing:0;margin-top:8px;color:#D9F7EC}
+.near{clear:both;padding-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:16px}.near .add{background:#fff}
+.sheet{padding:24px 0 34px}
+.uses{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin-top:10px;list-style:none;padding:0}
+.uses li{display:flex;align-items:center;gap:10px;font-size:16px;line-height:1.2;min-height:40px}.uses svg{width:38px;height:38px;flex:none}
+.also{margin-top:14px;padding:11px 14px;border-radius:12px;background:#FFF1B8;font-size:16px}.also b{font-weight:600}
+.why{margin-top:8px;font-size:16px;line-height:1.35;text-align:center;text-wrap:balance;color:var(--soft)}
+.cooktip{margin-top:22px;padding-top:14px;border-top:2px dashed var(--mint);font-size:16px;line-height:1.4}.cooktip b{font-weight:600}
+.skip{margin-top:10px;color:var(--soft);font-size:15px}.skip s{text-decoration-thickness:1.5px}
+.steps{list-style:none;padding:0;margin-top:26px;counter-reset:st}
+.steps li{position:relative;padding:0 0 26px 58px;counter-increment:st}.steps li:last-child{padding-bottom:0}
+.steps li:before{content:counter(st);position:absolute;left:0;top:-7px;width:44px;height:44px;border-radius:50%;background:var(--pale);color:var(--deep);font:600 25px/44px var(--serif);text-align:center}
+.steps li:after{content:"";position:absolute;left:21px;top:42px;bottom:0;border-left:2px solid var(--pale)}.steps li:last-child:after{display:none}
+.steps h3{font-size:21px;font-weight:600;line-height:1.2}
+.steps p{font-size:17px;line-height:1.45;margin-top:7px}
+.named{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}.named svg{width:32px;height:32px}
+.others{background:var(--pale);color:#06392E;padding:26px 0 30px}
+.alts{display:grid;gap:10px;margin-top:12px}
+.alt{display:block;width:100%;text-align:left;background:#fff;border-radius:4px 22px 22px 22px;padding:16px 46px 14px 16px;position:relative;color:var(--ink)}
+.alt:after{content:"";position:absolute;right:20px;top:50%;width:11px;height:11px;border:solid var(--deep);border-width:2.2px 2.2px 0 0;transform:translateY(-50%) rotate(45deg)}
+.alt:active{background:#F1FBF7}
+.alt b{display:block;font:600 27px/1.05 var(--serif);color:var(--deep)}.alt em{display:block;font:italic 500 18px/1.25 var(--serif);margin-top:3px}
+.alt small{display:block;font-size:15px;line-height:1.35;color:var(--soft);margin-top:7px}
+.alt .named{margin-top:8px}.alt .named span{font-size:14px;color:var(--soft);align-self:center;margin-left:4px}
+.foot{font-size:14px;color:var(--soft);padding:18px 0 28px}
+.undo span{flex:1}.undo .x{color:#fff;font-size:20px;font-weight:400;padding:0;width:44px}.undo{position:sticky;bottom:12px;z-index:7;width:min(608px,100% - 24px);margin:0 auto 12px;min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 4px 0 20px;font-size:16px;box-shadow:0 6px 20px #0005}
+.undo button{min-height:44px;padding:0 18px;border-radius:22px;color:var(--mint);font-weight:600}.undo :focus-visible{outline-color:#fff}
+.hero :focus-visible{outline-color:#fff;outline-offset:2px}
+.rise{animation:rise .45s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@media(min-width:560px){.tiles{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}.alts{grid-template-columns:1fr 1fr}#cook .hero h2{font-size:56px}#cook .hero h2 em{font-size:28px}.dishp{transform:scale(1.15);transform-origin:top right}.uses{grid-template-columns:1fr 1fr 1fr}}
+@media(min-width:640px){#list,footer{max-width:640px;margin-inline:auto}}
+@media(prefers-reduced-motion:reduce){.t,.wild-switch *,#go,.ring .lv,.ring .ico{transition:none}.p.new,.rise{animation:none}}
+/* ==== INTRO + TOP BAR (CSS). The mascot is embedded once, here; the welcome and the logo in the bar both use it. ==== */
+:root{--lemon:url("data:image/webp;base64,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")}
+/* Top bar: the logo, one calm line, and the column names, all on mint, so the top reads as one piece. */
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.top{padding:8px 10px 0 12px;min-height:66px}
+.logo{flex:none;width:76px;height:58px;border-radius:14px;background:var(--lemon) center/contain no-repeat;transition:transform .15s}.logo:active{transform:scale(.93) rotate(-5deg)}
+.say{padding:4px 16px 8px;font-size:14px;text-wrap:pretty}header:has(#picks:not([hidden])) .say{min-height:calc(2.7em + 12px)}
+.cols{background:var(--mint);color:#06392E}.cols .in{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;line-height:30px}
+/* The welcome: one screen on deep green, over the pick page, which is ready behind it. */
+#intro{display:none;position:fixed;inset:0;z-index:50;overflow-y:auto;outline:0;flex-direction:column;background:var(--deep);color:#fff;text-align:center;box-shadow:0 12px 40px #06392e66;
+  padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:transform .44s cubic-bezier(.6,0,.2,1)}
+html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{transform:translateY(-104%)}
+#intro :focus-visible{outline-color:#fff;outline-offset:2px}
+#intro-skip{position:absolute;z-index:2;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));min-width:64px;min-height:44px;padding:0 14px;font-size:16px;font-weight:500;color:#fff}
+.intro-in{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}
+.intro-in .lemon{display:block;width:min(230px,25vh);aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;animation:intro-bob 3.2s ease-in-out infinite alternate}
+@keyframes intro-bob{from{transform:translateY(2px) rotate(-2.5deg)}to{transform:translateY(-3px) rotate(2deg)}}
+#intro h2{font:600 clamp(38px,6.6vh,52px)/1 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin-top:clamp(6px,1.6vh,16px)}#intro h2 em{display:block;font-weight:500;color:var(--mint)}
+#intro-d{font-size:17px;line-height:1.4;margin-top:clamp(8px,1.6vh,14px);max-width:330px;text-wrap:balance;color:#E9FBF4}
+.intro-cols{list-style:none;padding:0;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:clamp(14px,3vh,28px)}
+.intro-cols li{display:flex;flex-direction:column;align-items:center}
+.intro-cols b{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mint)}
+.intro-cols i{width:54px;height:54px;margin:7px 0 6px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #ffffff4d;display:grid}.intro-cols u{border-radius:50%;background:#fff;display:grid;place-items:center;opacity:0}.intro-cols u.on{opacity:1}.intro-cols svg{width:38px;height:38px}
+.intro-cols span{font-size:13px;line-height:1.25;color:#E9FBF4;max-width:76px}
+#intro .lab{color:var(--mint);margin-top:clamp(14px,3vh,28px)}
+.intro-start{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.intro-start button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:66px;border-radius:14px;background:var(--mint);color:#06392E;font-size:15px;font-weight:600;line-height:1.1;padding:6px 2px 7px;transition:transform .12s}
+.intro-start button:active{transform:scale(.94)}.intro-start svg{width:32px;height:32px;margin:0 0 2px;color:#06392E}
+#intro-all{min-height:44px;margin-top:4px;padding:0 16px;font-size:15px;font-weight:500;color:#fff;text-decoration:underline;text-underline-offset:3px}
+#intro.has .lab,#intro.has .intro-start{display:none}
+#intro.has #intro-all{min-height:52px;margin-top:clamp(16px,3vh,28px);padding:0 26px;border-radius:26px;background:var(--mint);color:#06392E;font-size:17px;font-weight:600;text-decoration:none}
+.intro-in>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}.intro-in>:nth-child(n+2){animation-delay:.06s}.intro-in>:nth-child(n+4){animation-delay:.12s}.intro-in>:nth-child(n+5){animation-delay:.18s}
+/* One tip, once, after the first pick. */
+#intro-hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:8;transform:translateX(-50%);width:min(608px,100% - 24px);min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:8px 4px 8px 20px;font-size:15px;line-height:1.3;text-align:left;box-shadow:0 6px 20px #0005;animation:intro-tip .4s cubic-bezier(.2,.8,.2,1)}
+#intro-hint span{flex:1}#intro-hint button{flex:none;width:44px;height:44px;font-size:20px;color:#fff}#intro-hint :focus-visible{outline-color:#fff}
+@keyframes intro-tip{from{opacity:0;transform:translate(-50%,12px)}}
+@media(prefers-reduced-motion:reduce){#intro,.logo{transition:none}.intro-in .lemon,.intro-in>*,#intro-hint{animation:none}}
+/* ==== /INTRO + TOP BAR (CSS) ==== */
+</style></head><body>
+<!-- ==== INTRO (HTML). Decided before anything is painted: first visit, nothing saved, no deep link. ==== -->
+<script>
+(() => {
+  let show = !/^#(flavour|recipe)\b/.test(location.hash);
+  try { if (show && (localStorage.getItem("plantjammer-intro") || JSON.parse(localStorage.getItem("plantjammer") || "{}").stack?.length)) show = false; } catch {}
+  if (show) document.documentElement.classList.add("intro");
+})();
+</script>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" aria-describedby="intro-d" tabindex="-1">
+<button id="intro-skip">Skip</button>
+<div class="intro-in">
+<span class="lemon" role="img" aria-label="A lemon in sunglasses, playing the trumpet"></span>
+<h2 id="intro-t">Welcome to <em>the jam</em></h2>
+<p id="intro-d">Tap one thing you’ve got. Everything else lines up by how well it plays along.</p>
+<ul class="intro-cols" aria-label="The four columns">
+<li data-show="Broccoli"><b>Bulk</b><i aria-hidden="true"></i><span>fills the plate</span></li>
+<li data-show="Olive oil"><b>Splash</b><i aria-hidden="true"></i><span>makes it saucy</span></li>
+<li data-show="Garlic"><b>Boost</b><i aria-hidden="true"></i><span>adds the kick</span></li>
+<li data-show="Walnuts"><b>Top</b><i aria-hidden="true"></i><span>goes on last</span></li>
+</ul>
+<p class="lab" id="intro-s">Start with one</p>
+<div class="intro-start" role="group" aria-labelledby="intro-s">
+<button data-pick="Tomato" aria-label="Start with tomato">Tomato</button>
+<button data-pick="Avocado" aria-label="Start with avocado">Avocado</button>
+<button data-pick="Potato" aria-label="Start with potato">Potato</button>
+</div>
+<button id="intro-all">or see them all</button>
+</div></div>
+<div id="intro-hint" role="status" hidden><span></span><button aria-label="Hide this tip">×</button></div>
+<!-- ==== /INTRO (HTML) ==== -->
+<header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="again" aria-label="Show the welcome again"></button><div class="tb"><button class="clear" id="clear" aria-label="Reset: start over" hidden>Reset</button>
+<button class="ic" id="tune" aria-label="Filters" aria-expanded="false" aria-controls="tunebox"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8"/><circle cx="14" cy="7.5" r="2.7"/><circle cx="10" cy="16.5" r="2.7"/></svg><i id="count" hidden></i></button>
+<button class="ic" id="look" aria-label="Search" aria-expanded="false" aria-controls="findbox"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div></div>
+<div class="find" id="findbox" hidden><input id="find" type="search" placeholder="Find an ingredient" aria-label="Find an ingredient" autocomplete="off"></div>
+<div class="tools" id="tunebox" hidden><select id="cuisine" aria-label="Cuisine"></select><select id="dish" aria-label="Dish type"></select>
+<button class="wild-switch" id="wild" role="switch" aria-checked="false" aria-label="Surprise me: wild cards"><i></i>Surprise me</button><button class="clear" id="untune" hidden>Clear filters</button></div>
+<p class="say" id="say" aria-live="polite"></p></div></div>
+<div class="dock"><div class="cols"><div class="in"><span>Bulk</span><span>Splash</span><span>Boost</span><span>Top</span></div></div>
+<div class="picks" id="picks" hidden><div class="in"><div></div><div></div><div></div><div></div></div></div></div></header>
+<main id="pick"><div id="list"></div>
+<footer>The icons and columns come from the first Plant Jammer. The rest was written with Claude. It all runs on your phone. <span id="time"></span></footer></main>
+<button id="go" hidden aria-label="Next: what to cook"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4l8 8-8 8"/></svg></button>
+<main id="cook" hidden></main>
+<!-- ==== INTRO (script). Stands alone: it reads the page (tiles in #list, picks in #picks) and taps a real tile, so the app's own code stays as it is. ==== -->
+<script>
+(() => {
+  const KEY = "plantjammer-intro", root = document.documentElement, $ = id => document.getElementById(id), box = $("intro"), hint = $("intro-hint");
+  const calm = matchMedia("(prefers-reduced-motion:reduce)");
+  // "1": seen. "2": the tip after the first pick was shown too. Kept in memory when the phone won't store it.
+  let mem = null, isOpen = false, was = 0, timer = 0, replay = false;
+  const get = () => { try { return localStorage.getItem(KEY) ?? mem; } catch { return mem; } }, set = v => { mem = v; try { localStorage.setItem(KEY, v); } catch {} };
+  const rest = () => [...document.body.children].filter(e => e !== box && e.tagName !== "SCRIPT");
+  const picked = () => $("picks").hidden ? 0 : $("picks").querySelectorAll("button").length;
+  const tile = name => [...$("list").children].find(b => b.querySelector("b")?.textContent === name);
+  // The ingredients are drawn by the app's own script, a moment after this one.
+  const ready = fn => { if ($("list").children.length) return fn(); const o = new MutationObserver(() => { o.disconnect(); fn(); }); o.observe($("list"), { childList: true }); };
+  const icon = (name, into) => { const t = tile(name); if (!t || into.querySelector("svg")) return !!t; const s = t.querySelector("svg").cloneNode(true); s.classList.add((t.className.match(/\bc\d\b/) ?? ["c0"])[0]); into.prepend(s); return true; };
+  // The lemon plays four ingredients out of the trumpet, one into each column.
+  function play() {
+    box.querySelectorAll("[data-pick]").forEach(b => { b.hidden = !icon(b.dataset.pick, b); });
+    const lemon = box.querySelector(".lemon"), from = lemon.getBoundingClientRect(), x0 = from.left + from.width * .93, y0 = from.top + from.height * .5;
+    box.querySelectorAll("[data-show]").forEach((li, j) => {
+      const d = li.querySelector("u") ?? li.querySelector("i").appendChild(document.createElement("u")); if (!icon(li.dataset.show, d)) return;
+      d.classList.add("on"); if (calm.matches || !d.animate) return;
+      const r = d.getBoundingClientRect(), dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2, t = { duration: 760, delay: 350 + j * 190, fill: "backwards" };
+      d.animate({ translate: [dx + "px 0", "0 0"] }, { ...t, easing: "cubic-bezier(.3,.2,.5,1)" });
+      d.animate([{ transform: `translateY(${dy}px) scale(.2)`, opacity: 0, easing: "cubic-bezier(.2,.7,.4,1)" }, { opacity: 1, offset: .1 }, { transform: `translateY(${dy - 40}px) scale(.75)`, offset: .38, easing: "cubic-bezier(.6,0,.9,.7)" }, { transform: "translateY(0) scale(1.1)", offset: .86 }, { transform: "none", opacity: 1 }], t);
+      lemon.animate([{ scale: 1 }, { scale: 1.07, rotate: "-5deg" }, { scale: 1 }], { duration: 300, delay: t.delay - 60, composite: "add" });
+    });
+  }
+  function show() {
+    clearTimeout(timer); isOpen = true; was = picked(); hint.hidden = true;
+    root.classList.remove("intro-out"); root.classList.add("intro"); rest().forEach(e => e.inert = true);
+    box.classList.toggle("has", was > 0); $("intro-all").textContent = was ? "Back to your picks" : "or see them all";
+    box.scrollTop = 0; box.focus({ preventScroll: true }); ready(play);
+  }
+  // start: the name of a first ingredient. quiet: no curtain (picks came back from an earlier visit).
+  function hide(start, quiet) {
+    if (!isOpen) return; isOpen = false; if (!get()) set(quiet ? "2" : "1");
+    rest().forEach(e => e.inert = false);
+    const end = () => root.classList.remove("intro", "intro-out"), tap = () => ready(() => tile(start)?.click());
+    if (quiet || calm.matches) { end(); if (start) tap(); } else { root.classList.add("intro-out"); timer = setTimeout(end, 460); if (start) setTimeout(tap, 300); }
+    (replay ? $("again") : document.querySelector("h1")).focus({ preventScroll: true }); replay = false;
+  }
+  $("intro-skip").onclick = $("intro-all").onclick = () => hide();
+  box.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => hide(b.dataset.pick));
+  addEventListener("keydown", e => { if (e.key === "Escape" && isOpen) { e.preventDefault(); hide(); } });
+  $("again").onclick = () => { replay = true; show(); };
+  hint.lastChild.onclick = () => { hint.hidden = true; $("again").focus({ preventScroll: true }); };
+  // After the first pick: one tip, once. Any other change to the picks puts it away.
+  new MutationObserver(() => {
+    const n = picked(); if (n === was) return;
+    if (isOpen && n && !was) hide("", true);
+    else if (!isOpen && !was && n === 1 && get() === "1") { set("2"); hint.firstChild.textContent = "The green ones on top go best with what you’ve picked."; hint.hidden = false; }
+    else hint.hidden = true;
+    was = n;
+  }).observe($("picks"), { attributes: true, childList: true, subtree: true });
+  if (root.classList.contains("intro")) show();
+})();
+</script>
+<!-- ==== /INTRO (script) ==== -->
+<script type="module">
+/*DATA*/
+/*ENGINE*/
+const pairs = pairScores(all), $ = id => document.getElementById(id), H = 128;
+const pic = x => `<svg viewBox="0 0 152 152" fill="none" aria-hidden="true">${icons[x.id]}</svg>`;
+const ENOUGH = 3, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+let stack = [], surprise = false, cuisine = "", dish = "", fresh = -1;
+const options = (id, any, from) => { $(id).append(new Option(any, "")); for (const [k, v] of Object.entries(from)) $(id).append(new Option(v.name, k)); };
+options("cuisine", "Cuisine", CUISINES); options("dish", "Dish", DISHES);
+const ok = i => fitsCuisine(all[i].id, cuisine) && fitsDish(all[i].id, dish), plus = i => lift(all[i].id, cuisine, dish), good = i => cooksWith(all[i].id, stack.map(s => all[s].id));
+const add = i => { stack.unshift(i); fresh = i; $("find").value = ""; $("findbox").hidden = true; $("look").setAttribute("aria-expanded", false); $("tunebox").hidden = true; $("tune").setAttribute("aria-expanded", false); };
+const tiles = all.map((x, i) => {
+  const b = document.createElement("button"); b.innerHTML = pic(x) + "<b lang=en></b><small></small>";
+  b.querySelector("b").textContent = x.name; b.onclick = () => { add(i); draw(true); };
+  $("list").append(b); return { b, why: b.querySelector("small"), key: x.name.toLowerCase() };
+});
+function draw(toTop) {
+  const t = performance.now(), order = rank(all, pairs, stack, surprise, ok, plus, good), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
+  for (const r of order) {
+    const { b, why, key } = tiles[r.i], c = cols[all[r.i].id];
+    if (q && !key.includes(q)) continue;
+    shown.add(r.i);
+    const bad = r.why.startsWith("fights"), kind = !stack.length ? "" : r.wild ? " wild" : bad ? " low bad" : r.fit >= 0.7 || down[c] < 2 && r.fit >= 0.45 ? " good" : r.fit < 0.45 ? " low" : "";
+    b.style.transform = `translate(${c * 100}%,${down[c]++ * H}px)`; b.className = "t c" + c + kind;
+    why.textContent = r.wild ? "wild card" : r.fit < 0.45 && !bad ? "" : r.why;
+  }
+  tiles.forEach((x, i) => { if (!shown.has(i)) x.b.className = "t gone"; });
+  $("list").style.height = Math.max(...down) * H + "px";
+  // What you picked sits on top of its own column, so you see at once what the dish has and lacks.
+  $("picks").hidden = !stack.length;
+  [...$("picks").firstElementChild.children].forEach((col, c) => {
+    const mine = stack.filter(s => cols[all[s].id] === c);
+    col.replaceChildren(...mine.map(s => {
+      const p = el("button", { className: "p" + (s === fresh ? " new" : ""), innerHTML: pic(all[s]) + "<span></span><i>×</i>", title: all[s].name });
+      p.querySelector("span").textContent = all[s].name; p.setAttribute("aria-label", "Remove " + all[s].name);
+      p.onclick = () => { stack = stack.filter(x => x !== s); draw(); }; return p;
+    }));
+    if (!mine.length) col.append(el("div", { className: "none", textContent: "none yet" }));
+  });
+  $("picks").classList.toggle("tight", [0, 1, 2, 3].some(c => stack.filter(s => cols[all[s].id] === c).length > 2));
+  fresh = -1;
+  const last = all[stack[0]], say = $("say"); say.textContent = "";
+  if (!Math.max(...down)) say.textContent = q ? "No ingredient with that name" + (cuisine || dish ? " in these filters." : ".") : "Nothing left in these filters.";
+  else if (last) say.append(el("b", { textContent: last.name + ". " }), stack.length === ENOUGH ? "Press the arrow to fine-tune the flavour." : (last.meta ?? "") + (stack.length < ENOUGH ? ` Pick ${ENOUGH - stack.length} more.` : ""));
+  else say.textContent = (cuisine || dish ? `${order.length} ingredients for ${[cuisine && CUISINES[cuisine].name, dish && DISHES[dish].name.toLowerCase()].filter(Boolean).join(" ")}. ` : "") + "Tap the first thing you want to eat.";
+  $("clear").hidden = !stack.length; $("cuisine").classList.toggle("on", !!cuisine); $("dish").classList.toggle("on", !!dish);
+  const on = [cuisine, dish, surprise].filter(Boolean).length; $("count").hidden = !on; $("count").textContent = on; $("untune").hidden = !on; $("tune").setAttribute("aria-label", on ? `Filters, ${on} on` : "Filters");
+  $("time").textContent = stack.length ? (ms < 1 ? "Matched in under 1 ms." : `Matched in ${Math.round(ms)} ms.`) : "";
+  view(); if (toTop) scrollTo(0, 0);
+}
+// Three pages: pick, #flavour, #recipe. After picking you may drop down to two.
+const PAGES = [["", "Pick"], ["flavour", "Flavour"], ["recipe", "Recipe"]], open = to => { location.hash = to; view(); };
+let page = "", was = "";
+function view() {
+  const want = location.hash.slice(1), at = stack.length >= 2 && (want === "flavour" || want === "recipe") ? want : "";
+  was = page; page = at;
+  $("pick").hidden = !!at; $("cook").hidden = !at; document.querySelector("header").hidden = !!at;
+  $("go").hidden = at === "recipe" || (!at && stack.length < ENOUGH); $("go").setAttribute("aria-label", at ? "Next: get the recipe" : "Next: fine-tune the flavour");
+  if (at) drawCook(); if (at !== was) scrollTo(0, 0);
+}
+// ---- Flavour (what's on your counter, how it tastes) and Recipe (the dish to cook, two more). One element, a class says which half shows.
+const num = new Map(all.map((x, i) => [x, i])), stackKey = () => [...stack].sort((a, b) => a - b).join(), lows = x => x.name.toLowerCase();
+const CLOCK = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5H16"/></svg>`;
+// held: the dish the advice named, kept first after you follow it. hero: the dish you opened. shut: the picks you said "keep them all" to.
+let held = "", heldFor = "", hero = "", shut = "", seen = "", spared = new Set(), wide = new Set(), undo = [], undoFor = "", undoOn = "", ticked = null, tickFor = "", ui = null;
+// Every change on this page can be taken back, to exactly what was there.
+function change(label, fn, follow = "") {
+  undo.push({ stack: [...stack], held, heldFor, hero, shut, spared, label });
+  fn(); const k = stackKey(); undoFor = k; undoOn = page; held = follow; heldFor = k; if (follow) shut = k;
+  draw(); if (document.activeElement === document.body) ui.undo.children[1].focus({ preventScroll: true });
+}
+function takeBack() {
+  const u = undo.pop(); if (!u) return;
+  ({ stack, held, heldFor, hero, shut, spared } = u); seen = undoFor = stackKey(); draw();
+  if (document.activeElement === document.body) ui.back.focus({ preventScroll: true });
+}
+// The wheel: six slices, each filled as far as the taste is strong, with the ingredient that brings it. A taste that's missing is an open slice.
+function ring() {
+  const pt = (r, deg) => (180 + r * Math.sin(deg * Math.PI / 180)).toFixed(1) + " " + (150 - r * Math.cos(deg * Math.PI / 180)).toFixed(1), box = el("div");
+  box.innerHTML = `<svg class="ring still" viewBox="0 0 360 292" role="img">` + WHEEL.map((name, d) => {
+    const a = d * 60, slice = `M180 150L${pt(100, a - 30)}A100 100 0 0 1 ${pt(100, a + 30)}Z`, [x, y] = pt(d % 3 ? 113 : 110, a).split(" ").map(Number), [qx, qy] = pt(70, a).split(" ").map(Number);
+    return `<g class="seg" style="--d:${d}"><path class="bed" d="${slice}"/><path class="lv" d="${slice}"/><path class="gap" d="M${pt(47, a - 21)}L${pt(94, a - 26)}A94 94 0 0 1 ${pt(94, a + 26)}L${pt(47, a + 21)}A47 47 0 0 0 ${pt(47, a - 21)}Z"/><text class="q" x="${qx}" y="${qy + 10}" text-anchor="middle">?</text><g class="ico"></g>`
+      + `<text x="${x}" y="${d === 0 ? y - 2 : d === 3 ? y + 14 : y + 5}" text-anchor="${d % 3 ? d < 3 ? "start" : "end" : "middle"}">${name[0].toUpperCase() + name.slice(1)}</text></g>`;
+  }).join("") + `<circle class="hub" cx="180" cy="150" r="38"/><g class="mid"></g></svg>`;
+  const svg = box.firstChild, segs = [...svg.querySelectorAll(".seg")], at = (x, cx, cy, s, c = "") => `<svg x="${cx - s / 2}" y="${cy - s / 2}" width="${s}" height="${s}" viewBox="0 0 152 152" fill="none" class="${c}">${icons[x.id]}</svg>`;
+  svg.set = (f, items, enter) => {
+    if (enter) { svg.classList.add("still"); segs.forEach(g => g.children[1].style.transform = ""); svg.getBoundingClientRect(); svg.classList.remove("still"); }
+    svg.setAttribute("aria-label", "Flavour wheel. " + WHEEL.map((n, d) => `${n} ${f.have[d]} of 5`).join(", ") + ".");
+    segs.forEach((g, d) => {
+      const v = f.have[d], top = v >= 3 && [...items].sort((a, b) => tasteOf(b)[d] - tasteOf(a)[d])[0], [cx, cy] = pt(63, d * 60).split(" ").map(Number);
+      g.classList.toggle("miss", f.missing.some(m => m.d === d));
+      g.children[1].style.transform = `scale(${v ? (38 + 62 * v / 5) / 100 : .3})`;
+      g.querySelector(".ico").innerHTML = top && tasteOf(top)[d] >= 3 ? at(top, cx, cy, 28) : "";
+    });
+    svg.querySelector(".mid").innerHTML = at(items[0], 180, 150, 46, "c" + cols[items[0].id]);
+  };
+  return svg;
+}
+function drawCook() {
+  const box = $("cook"), n = all.length, k = stackKey(), enter = page !== was;
+  box.className = page;
+  if (!ui) {
+    ui = { counter: el("div", { className: "in" }), head: el("h2"), ring: ring(), words: el("div"), plate: el("article", { id: "plate" }), others: el("section", { className: "others" }), undo: el("div", { className: "undo" }), nav: el("nav", { className: "in" }) };
+    ui.nav.setAttribute("aria-label", "Steps");
+    ui.undo.setAttribute("role", "status");
+    box.replaceChildren(el("div", { className: "steps3" }, ui.nav), el("section", { className: "counter" }, ui.counter), el("section", { className: "taste" }, el("div", { className: "in" }, ui.head, ui.ring, ui.words)), ui.plate, ui.others,
+      el("p", { className: "foot in", textContent: "The dishes come from fixed rules, not from an AI. Times are rough. Nothing you pick leaves this page." }), ui.undo);
+  }
+  if (k + cuisine + dish + [...spared].map(x => x.id) !== tickFor) { ticked = null; tickFor = k + cuisine + dish + [...spared].map(x => x.id); }
+  if (k !== seen) { seen = k; spared = new Set(); wide = new Set(); }
+  if (undoFor !== k) undo = [];
+  const items = stack.map(i => all[i]).reverse(), can = items.length > 2;
+  const adv = shut === k ? null : advise(items, (a, b) => pairs[num.get(a) * n + num.get(b)], { cuisine, dish });
+  const going = adv ? adv.drop.filter(o => !spared.has(o.x)).map(o => o.x) : [], out = new Set(going), basis = items.filter(x => !out.has(x)), big = adv && adv.drop.length > 2;
+  const list = suggest(basis, { cuisine, dish: dish || (adv ? adv.dish : heldFor === k ? held : "") }), cur = list.find(s => s.id === hero) ?? list[0];
+  const remove = x => change("Dropped " + lows(x), () => { stack = stack.filter(i => all[i] !== x); });
+  const follow = () => change(going.length === 1 ? "Dropped " + lows(going[0]) : `Dropped ${going.length} ingredients`, () => { stack = stack.filter(i => !out.has(all[i])); hero = ""; }, adv.dish);
+  const stay = () => { shut = k; draw(); ui.back.focus({ preventScroll: true }); };
+  const tile = (x, cls = "") => {
+    const t = el(can ? "button" : "div", { className: `tile c${cols[x.id]} ${cls}`, innerHTML: pic(x) }); t.append(el("span", { textContent: x.name.replace(/\S{13,}/g, m => m.slice(0, Math.ceil(m.length / 2)) + "\u00AD" + m.slice(Math.ceil(m.length / 2))), lang: "en" }));
+    if (can) { t.append(el("i", { textContent: "×" })); t.setAttribute("aria-label", "Remove " + x.name); t.onclick = () => remove(x); }
+    return t;
+  };
+  const adder = (i, label) => { const b = el("button", { innerHTML: pic(all[i]), className: "add c" + cols[all[i].id], onclick: () => change("Added " + lows(all[i]), () => add(i)) }); b.append(label ?? all[i].name); b.setAttribute("aria-label", "Add " + lows(all[i])); return b; };
+  const icons3 = (xs, most) => el("div", { className: "named", innerHTML: xs.slice(0, most).map(x => pic(x).replace("<svg", `<svg class="c${cols[x.id]}"`)).join("") }, ...(xs.length > most ? [el("span", { textContent: `+${xs.length - most}` })] : []));
+
+  // 1. The counter: every ingredient, one tap to drop it. With too many, what to keep and what can go.
+  ui.nav.replaceChildren(...PAGES.map(([to, name], j) => { const b = el("button", { onclick: () => open(to) }, el("i", { textContent: j + 1 }), name); if (to === page) b.setAttribute("aria-current", "step"); return b; }));
+  ui.back = ui.nav.firstChild;
+  const kids = [];
+  if (big) {
+    const D = DISHES[adv.dish], good = adv.dish === "tacos" ? "good tacos" : "a good " + D.name.toLowerCase();
+    kids.push(el("h2", { textContent: `You have plenty. These ${adv.keep.length} make ${good}.` }), el("div", { className: "tiles" }, ...adv.keep.map(x => tile(x))),
+      el("p", { className: "note" }, el("b", { textContent: `Leave out the other ${adv.drop.length}. ` }), "Tap a name to keep it after all."));
+    for (const g of byReason(adv.drop)) {
+      const all5 = wide.has(g.why) || g.list.length <= 7, some = all5 ? g.list : g.list.slice(0, 5);
+      kids.push(el("div", { className: "grp" }, el("span", { className: "lab", textContent: g.why }), el("div", { className: "chips" }, ...some.map(x => {
+        const keep = spared.has(x), c = el("button", { className: "chip" + (keep ? " kept" : ""), onclick: () => { keep ? spared.delete(x) : spared.add(x); draw(); ui.counter.querySelector(`[data-id="${x.id}"]`)?.focus({ preventScroll: true }); } }, el("span", { className: "nm", textContent: x.name }), el("span", { className: "x", textContent: keep ? "✓" : "+" }));
+        c.setAttribute("aria-pressed", keep); c.setAttribute("aria-label", "Keep " + x.name); c.dataset.id = x.id; return c;
+      }), ...(all5 ? [] : [el("button", { className: "chip more", textContent: `and ${g.list.length - 5} more`, onclick: () => { wide.add(g.why); draw(); } })]))));
+    }
+    kids.push(el("div", { className: "acts" }, ...(going.length ? [el("button", { className: "cta", textContent: going.length === 1 ? "Drop this one" : `Drop these ${going.length}`, onclick: follow })] : []), el("button", { className: "clear", textContent: "Keep them all", onclick: stay })));
+  } else {
+    kids.push(el("h2", { textContent: `${items.length} ingredients on your counter` }), el("p", { className: "hint", textContent: can ? "Tap one to drop it." : "Two is the fewest you can cook with here." }),
+      el("div", { className: "tiles" }, ...items.map(x => tile(x, out.has(x) ? "out" : ""))));
+    if (adv) kids.push(el("p", { className: "note" }, el("b", { textContent: `Better without ${and(adv.drop.map(o => lows(o.x)))}: ` }), and(adv.drop.map(o => o.why)) + `. The recipe leaves ${going.length > 1 ? "them" : "it"} out.`),
+      el("div", { className: "acts small" }, el("button", { className: "cta", textContent: going.length > 1 ? "Drop both" : "Drop " + lows(going[0]), onclick: follow }), el("button", { className: "clear", textContent: going.length > 1 ? "Keep both" : "Keep it", onclick: stay })));
+  }
+  ui.counter.replaceChildren(...kids);
+
+  // 2. The taste.
+  const f = flavour(basis, list[0].id), set = basis.map(x => num.get(x)), pr = [];
+  ui.head.textContent = adv ? `How those ${basis.length} taste together` : "How it tastes";
+  ui.ring.set(f, basis, enter);
+  set.forEach((a, j) => set.slice(j + 1).forEach(b => pr.push([pairs[a * n + b], all[a], all[b]]))); pr.sort((x, y) => y[0] - x[0]);
+  const best = pr.filter(p => p[0] >= .85).slice(0, 2), clash = pr.filter(p => p[0] < .1).slice(0, 3), words = [el("p", { className: "lead", textContent: f.text })];
+  if (f.why) words.push(el("p", { className: "why", textContent: f.why }));
+  const duo = ([, a, b], bad) => el("div", { className: "duo" + (bad ? " bad" : ""), innerHTML: pic(a).replace("<svg", `<svg class="c${cols[a.id]}"`) + pic(b).replace("<svg", `<svg class="c${cols[b.id]}"`) }, el("span", { textContent: bad ? `Careful: ${lows(a)} fights with ${lows(b)}.` : `${a.name} with ${lows(b)}` }));
+  if (best.length || clash.length) words.push(el("div", { className: "duos" }, ...(best.length ? [el("span", { className: "lab", textContent: best.length > 1 ? "Strongest pairs" : "Strongest pair" })] : []), ...best.map(p => duo(p)), ...clash.map(p => duo(p, true))));
+  // What is missing, and what else goes well: tick as many as you like, one button adds them. The best one for each missing taste is ticked.
+  // What doesn't work with the ticked ones can't be ticked.
+  const match = (a, b) => pairs[num.get(a) * n + num.get(b)], goal = { cuisine, dish: dish || (adv ? adv.dish : "") };
+  const slots = page === "flavour" ? complete(basis, all, match, goal) : [], also = page === "flavour" ? extras(basis, slots, all, match, goal) : [];
+  if (slots.length || also.length) {
+    ticked ??= new Set(slots.map(s => s.options[0]));
+    const groups = [...slots.map(s => ["Something " + s.name, s.options]), ...(also.length ? [["Also goes well", also]] : [])], some = groups.flatMap(g => g[1]).filter(x => ticked.has(x)), many = some.length;
+    const ask = slots.length > 1 ? `${slots.length === 2 ? "Two" : "Three"} things would lift this.` : slots.length ? `It could use something ${slots[0].name}.` : "It works as it is. These would go well too.";
+    words.push(el("div", { className: "tip" }, el("p", { textContent: ask + (groups.flatMap(g => g[1]).length > 1 ? " Pick one or more." : "") }),
+      ...groups.map(([name, xs]) => el("div", { className: "slot" }, groups.length > 1 && !(slots.length === 1 && name !== "Also goes well") ? el("span", { className: "lab", textContent: name }) : "", el("div", { className: "adds" }, ...xs.map(x => {
+        const on = ticked.has(x), b = el("button", { className: `add pick c${cols[x.id]}`, innerHTML: pic(x), disabled: !on && many > 0 && !joins(basis, [...some, x], match, goal), onclick: () => { on ? ticked.delete(x) : ticked.add(x); draw(); ui.words.querySelector(`[data-id="${x.id}"]`)?.focus({ preventScroll: true }); } });
+        b.append(x.name); b.dataset.id = x.id; b.setAttribute("aria-pressed", on); return b;
+      })))),
+      many ? el("div", { className: "acts" }, el("button", { className: "cta", textContent: many === 1 ? "Add " + lows(some[0]) : many === 2 ? "Add both" : `Add these ${many}`, onclick: () => change(many === 1 ? "Added " + lows(some[0]) : `Added ${many} ingredients`, () => [...some].reverse().forEach(x => add(num.get(x)))) })) : ""));
+  }
+  ui.words.replaceChildren(...words);
+
+  // 3. The plate: one dish, open like a recipe.
+  // Only spices, oil or herbs: no recipe is honest here. Offer something to build on instead.
+  const base = () => rank(all, pairs, set, false, ok, plus).filter(o => !stack.includes(o.i) && (BULK.has(part[all[o.i].id]) || dish === "sweet" && part[all[o.i].id] === "fruit") && o.fit > .3 && judge([...basis, all[o.i]], { cuisine, dish })[0].real).slice(0, 3).map(o => adder(o.i));
+  if (page === "flavour" && !cur.real && !slots.length) { const adds = base(); if (adds.length) ui.words.append(el("div", { className: "tip" }, el("p", { textContent: "It needs something to build on. Add one?" }), el("div", { className: "adds" }, ...adds))); }
+  const rest = s => s.title.slice(s.name.length).trim(), miss = s => s.near?.miss ? all.findIndex(x => x.id === s.near.miss) : -1;
+  const lead = cur.lead, mi = miss(cur);
+  const plate = el("div", { className: "dishp n" + Math.min(3, lead.length), innerHTML: lead.slice(0, 3).map(x => pic(x).replace("<svg", `<svg class="c${cols[x.id]}"`)).join("") });
+  const h = el("h2", { tabIndex: -1 }, cur.name, el("em", { textContent: rest(cur) }));
+  const hk = [plate, el("p", { className: "lab", textContent: adv ? `Made with ${basis.length} of your ${items.length}` : cur === list[0] ? "Best fit for your picks" : "Your choice" }), el("p", { className: "when", innerHTML: CLOCK }, "About " + cur.time), h];
+  if (mi >= 0) hk.push(el("div", { className: "near" }, el("span", { textContent: `Close to ${cur.near.name}. Just add ${lows(all[mi])}.` }), (b => (b.onclick = () => change("Added " + lows(all[mi]), () => { add(mi); hero = cur.id; }), b))(adder(mi))));
+  else if (cur.near && !cur.near.own) hk.push(el("p", { className: "near", textContent: `A take on ${cur.near.name}.` }));
+  if (!cur.real) hk.splice(0, hk.length, el("p", { className: "lab", textContent: "Not a dish yet" }), el("h2", { tabIndex: -1 }, "Good start", el("em", { textContent: "now add something to build on" })), el("div", { className: "near adds" }, ...base()));
+  const uses = el("ul", { className: "uses" }, ...cur.inn.map(x => el("li", { innerHTML: pic(x), className: "c" + cols[x.id] }, x.name)));
+  const sk = [el("span", { className: "lab", textContent: "From your counter" }), uses];
+  if (cur.real) {
+  if (cur.extra) sk.push(el("p", { className: "also" }, el("b", { textContent: "You also need " }), cur.extra + "."));
+  if (cur.skip.length) sk.push(el("p", { className: "skip" }, "Not in this one: ", ...cur.skip.flatMap((s, j) => [j ? ", " : "", el("s", { textContent: s })]), "."));
+  sk.push(el("ol", { className: "steps" }, ...cur.steps.map(([name, text]) => { const used = named(text, cur.inn); return el("li", {}, el("h3", { textContent: name }), ...text.split(/(?<=[.!?])\s+(?=\S{2,}\s\S+\s)/).map(t => el("p", { textContent: t })), ...(used.length ? [icons3(used, 12)] : [])); })));
+  if (cur.tip) sk.push(el("p", { className: "cooktip" }, el("b", { textContent: "Cook's tip. " }), cur.tip));
+  }
+  ui.plate.replaceChildren(el("section", { className: "hero" }, el("div", { className: "in" }, ...hk)), el("section", { className: "sheet" }, el("div", { className: "in" }, ...sk)));
+  if (page === "recipe" && (enter || ui.shown !== cur.id + k)) { ui.shown = cur.id + k; ui.plate.lastChild.classList.add("rise"); }
+
+  // 4. The other two.
+  const alts = list.filter(s => s !== cur); ui.others.hidden = !alts.length; // a poor third is worse than two: sometimes there is one other dish, or none
+  ui.others.replaceChildren(el("div", { className: "in" }, el("h2", { textContent: alts.length > 1 ? "Or cook one of these" : "Or cook this" }), el("div", { className: "alts" }, ...alts.map(s => {
+    const m = miss(s), more = [s.near && (m >= 0 ? `Close to ${s.near.name}, with ${lows(all[m])} added.` : !s.near.own ? `A take on ${s.near.name}.` : ""), s.extra && `Needs ${s.extra}.`, s.skip.length && `Leaves out ${and(s.skip)}.`].filter(Boolean).join(" ");
+    const b = el("button", { className: "alt", onclick: () => { hero = s.id; draw(); ui.plate.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); ui.plate.querySelector("h2").focus({ preventScroll: true }); } },
+      el("b", { textContent: s.name }), el("em", { textContent: rest(s) }), el("small", {}, "About " + s.time + ". " + more), icons3(s.inn, 6));
+    b.setAttribute("aria-label", `Open ${s.title}, about ${s.time}. ${more}`); return b;
+  }))));
+
+  ui.undo.hidden = !undo.length || undoOn !== page;
+  if (undo.length) ui.undo.replaceChildren(el("span", { textContent: undo.at(-1).label }), el("button", { textContent: "Undo", onclick: takeBack }), (b => (b.setAttribute("aria-label", "Hide undo"), b))(el("button", { className: "x", textContent: "×", onclick: () => { undo = []; draw(); ui.back.focus({ preventScroll: true }); } })));
+}
+$("go").onclick = () => open(page ? "recipe" : "flavour");
+addEventListener("hashchange", () => draw());
+$("clear").onclick = () => { stack = []; draw(true); };
+// Search and filters share one place under the title: opening one closes the other.
+const panel = which => {
+  for (const [b, box] of [["look", "findbox"], ["tune", "tunebox"]]) { const show = b === which && $(box).hidden; $(box).hidden = !show; $(b).setAttribute("aria-expanded", show); }
+  if (!$("findbox").hidden) $("find").focus(); else if ($("find").value) { $("find").value = ""; draw(); }
+};
+$("look").onclick = () => panel("look"); $("tune").onclick = () => panel("tune");
+$("untune").onclick = () => { cuisine = dish = $("cuisine").value = $("dish").value = ""; surprise = false; $("wild").setAttribute("aria-checked", false); draw(true); $("tune").focus({ preventScroll: true }); };
+$("find").oninput = () => { draw(true); };
+$("cuisine").onchange = e => { cuisine = e.target.value; draw(true); };
+$("dish").onchange = e => { dish = e.target.value; draw(true); };
+$("wild").onclick = () => { surprise = !surprise; $("wild").setAttribute("aria-checked", surprise); draw(); };
+// A new version of the page keeps what was picked.
+const hot = window.claude?.hot, start = d => {
+  stack = (d?.stack ?? []).map(id => all.findIndex(x => x.id === id)).filter(i => i >= 0); surprise = !!d?.surprise;
+  cuisine = CUISINES[d?.cuisine] ? d.cuisine : ""; dish = DISHES[d?.dish] ? d.dish : ""; $("cuisine").value = cuisine; $("dish").value = dish;
+  held = DISHES[d?.held] ? d.held : ""; heldFor = stackKey(); shut = d?.shut ? heldFor : ""; undo = [];
+  $("wild").setAttribute("aria-checked", surprise); $("find").value = d?.find ?? ""; $("findbox").hidden = !d?.find; draw();
+};
+hot?.snapshot?.(() => ({ stack: stack.map(i => all[i].id), surprise, cuisine, dish, find: $("find").value, held: heldFor === stackKey() ? held : "", shut: shut === stackKey() }));
+start({}); hot?.ready?.(start);
+</script></body></html>

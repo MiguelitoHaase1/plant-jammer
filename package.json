@@ -1,0 +1,9 @@
+{
+  "name": "plant-jammer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Tap what you have, see what goes with it, get a recipe. One small page, no server, works offline.",
+  "scripts": { "test": "node --test", "build": "node build.mjs && node build-pwa.mjs" }
+}

@@ -1,0 +1,8 @@
+{
+  "git": { "deploymentEnabled": false },
+  "buildCommand": "node build.mjs && node build-pwa.mjs",
+  "installCommand": "",
+  "framework": null,
+  "outputDirectory": "dist/app",
+  "headers": [{ "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }]
+}

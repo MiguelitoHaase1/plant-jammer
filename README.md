@@ -1,0 +1,47 @@
+# Plant Jammer
+
+Tap what you've got. Everything else lines up by how well it goes with it. The app tells you what's missing in the taste and what to leave out, then gives you a recipe.
+
+**Try it:** https://plantjammer.vercel.app
+
+It's one small web app of about 1 MB. There's no server behind it and no AI running when you cook. Open it once and it works without internet. What you pick stays on your phone.
+
+Plant Jammer was a startup from 2016 to 2022. This version was built with Claude in one evening in December 2026.
+
+## Take it
+
+It's yours to use, change, sell or build on, under the [MIT licence](LICENSE). The fonts have their own open licence, see below.
+
+## Run it
+
+You need Node 20 or newer. There's nothing to install.
+
+```bash
+npm test         # the tests
+npm run build    # makes dist/app
+npx serve dist/app
+```
+
+`dist/app` is plain files, so any web host will do.
+
+## Find your way
+
+| File | What's in it |
+|---|---|
+| `data.mjs`, `more.mjs` | 217 ingredients: seven tastes from 0 to 5, what each one loves and what it fights with. Icons and columns are in `more.mjs` |
+| `engine.mjs` | Scores each pair and sorts the list. `pairScores()` is the function to replace if you have better data |
+| `cook.mjs` | Cuisines, dishes, what to add, what to drop, and how the recipe steps are written |
+| `page.html` | The whole interface |
+| `build.mjs`, `build-pwa.mjs` | Put it together as one page, then as an app that installs and works offline |
+| `audit.mjs` | Prints what the app says for 113 kitchens. Run it before and after you change a rule |
+
+## Good to know
+
+- The tastes and pairings were written by Claude from general cooking knowledge. Nobody measured them.
+- The recipes are put together by rules. They haven't been test-cooked. Use your own judgement, above all with allergies and food safety.
+
+## Credits
+
+The icons, the lemon and the four columns come from the team behind the first Plant Jammer.
+
+Fonts: [Fraunces](https://github.com/undercasetype/Fraunces) and [Work Sans](https://github.com/weiweihuanghuang/Work-Sans), both under the SIL Open Font License (`pwa/fonts/OFL-*.txt`).
