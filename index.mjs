@@ -6,6 +6,7 @@ import vm from "node:vm";
 import { items as own } from "./data.mjs";
 import { extra, icons } from "./more.mjs";
 import { PARTS, CUISINES, DISHES } from "./cook.mjs";
+import { NEWS } from "./news.mjs";
 
 const at = f => new URL(f, import.meta.url), read = f => readFileSync(at(f), "utf8");
 export const version = JSON.parse(read("package.json")).version;
@@ -136,7 +137,7 @@ function withPolicy(html) {
 export function buildApp({ out, variant = null, extension = null, count = false, build = version }) {
   if (!out) throw new Error("out: where should the app go?");
   const to = f => join(out, f), feedback = variant?.feedback;
-  const said = readWelcome(variant?.welcome), panel = ({ url, login, open = false }) => `<script id="feedback">(${script(read("feedback.js").replace(/^\/\/.*\n/gm, "").trim().replace(/;$/, ""))})(${safeJson({ url, login, open, build, welcome: said, extras: open ? [] : readExtension(extension).extras.map(({ id, name, about, icon }) => ({ id, name, about, icon })) })})</script>`;
+  const said = readWelcome(variant?.welcome), panel = ({ url, login, open = false }) => `<script id="feedback">(${script(read("feedback.js").replace(/^\/\/.*\n/gm, "").trim().replace(/;$/, ""))})(${safeJson({ url, login, open, build, core: version, news: NEWS[version] ?? "", welcome: said, extras: open ? [] : readExtension(extension).extras.map(({ id, name, about, icon }) => ({ id, name, about, icon })) })})</script>`;
   rmSync(out, { recursive: true, force: true });
   for (const d of ["", "fonts", "icons"]) mkdirSync(to(d), { recursive: true });
   let html = buildPage(variant, extension);

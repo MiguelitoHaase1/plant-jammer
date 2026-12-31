@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
-import { buildApp, buildPage, loadRules, readChanges, readExtension, readWelcome } from "./index.mjs";
+import { NEWS } from "./news.mjs";
+import { version, buildApp, buildPage, loadRules, readChanges, readExtension, readWelcome } from "./index.mjs";
 import { ruleChecks } from "./checks.mjs";
 import { EXTENSION, SAMPLE } from "./sample-variant.mjs";
 const make = variant => { const out = mkdtempSync(join(tmpdir(), "pj-")); buildApp({ out, variant, build: "b1" }); return f => readFileSync(join(out, f), "utf8"); };
@@ -64,4 +65,9 @@ test("an extension: an extra that is off or wrong is told apart, and only hooks 
   const html = buildPage(SAMPLE, EXTENSION); assert.match(html, /id="extra-one"/); assert.ok(html.indexOf("extension-css") < html.indexOf("variant-css"), "the variant's style wins"); assert.ok(html.indexOf('id="extra-two"') < html.indexOf('id="variant-js"'));
   assert.ok(!buildPage(SAMPLE).includes("PlantJammerExtras = ")); const [one] = EXTENSION.extras;
   for (const x of [{ patches: [] }, { extras: [one, one] }, { extras: [{ ...one, on: undefined }] }, { extras: [{ ...one, id: 'a"b' }] }, { extras: [{ ...one, js: "" }] }]) assert.throws(() => readExtension(x), /ext/);
+});
+
+test("a new x.y.0 says in one plain line what is new, for the note after an update", () => {
+  if (version.endsWith(".0")) assert.ok(NEWS[version], `news.mjs has no line for ${version}`);
+  for (const [v, line] of Object.entries(NEWS)) assert.ok(/^\d+\.\d+\.\d+$/.test(v) && line.length <= 120, v);
 });

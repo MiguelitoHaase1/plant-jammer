@@ -4,7 +4,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as playwright from "playwright";
-import { buildApp } from "./index.mjs";
+import { buildApp, version } from "./index.mjs";
+import { NEWS } from "./news.mjs";
 import { journey, serve } from "./checks.mjs";
 import { EXTENSION, SAMPLE } from "./sample-variant.mjs";
 const temp = () => mkdtempSync(join(tmpdir(), "pj-e2e-")), only = process.argv.slice(2), shots = process.env.SHOTS || null;
@@ -13,8 +14,8 @@ const CHECKS = `({
   "the sample's greeting is there, and goes": async ({ app, wait, ok, $ }) => { await wait(() => $("[data-slot=pick-top]").textContent.includes("Hello")); app.pick("tomato"); await wait(() => !$("[data-slot=pick-top]").textContent); },
   "the sample's own ingredient reaches the recipe": async ({ app, wait, $ }) => { ["halloumi", "tomato", "lemon"].forEach(app.pick); app.open("recipe"); await wait(() => /Wine: something/.test($("#plate").textContent) && /Taste it first/.test($("#plate").textContent) && /halloumi/i.test($("#plate .steps").textContent)); },
 })`;
-let list = [], sent = [];
-const api = { "/api/changes": async ({ method, body }) => { if (method === "GET") return { json: { changes: list } }; sent.push(body); if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
+let list = [], sent = [], live = "";
+const api = { "/api/changes": async ({ method, body }) => { if (method === "GET") return { json: { changes: list, ...(live && { build: live }) } }; sent.push(body); if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
 
 for (const name of ["chromium", "webkit"].filter(n => !only.length || only.includes(n))) {
   const browser = await playwright[name].launch();
@@ -50,7 +51,7 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.click(".send"); await page.waitForTimeout(200); assert.equal(sent[0].request, sent[1].request, "the same words again are the same request");
       await page.fill("textarea", "<img src=x onerror=alert(1)> wine"); await page.click(".send"); await page.getByText("Waiting its turn").waitFor(); assert.deepEqual(sent.at(-1).about, { page: "pick", picks: ["Tomato"], dish: "" }); assert.equal(await page.locator("li img").count(), 0);
       if (shots) await page.screenshot({ path: join(shots, "panel.png") });
-      list = [{ ...list[0], status: "live", note: "Added a wine line", undoable: true }]; await page.getByText("Your new version is ready").waitFor();
+      list = [{ ...list[0], status: "live", note: "Added a wine line", undoable: true }]; await page.getByText("Update to your new version").waitFor();
       if (shots) await page.screenshot({ path: join(shots, "panel-ready.png") });
       await page.click(".undo"); await page.waitForTimeout(200); assert.equal(sent.at(-1).undo, "c1"); await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "hidden" });
       await page.evaluate(() => { ["basil", "garlic"].forEach(PlantJammer.pick); PlantJammer.open("recipe"); }); await page.waitForSelector(".foot", { state: "visible" }); await page.evaluate(() => scrollTo(0, 1e6));
@@ -73,6 +74,22 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.click(".x"); list = [{ ...list[0], status: "live", note: "Every recipe has a wine tip now." }]; await page.locator(".tip", { hasText: "ready" }).waitFor(); if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: join(shots, "ready.png") }); }
       await page.click(".tip"); await page.getByText("Your first change is live!").waitFor(); await page.locator(".yay p", { hasText: "Every recipe has a wine tip now." }).waitFor(); await page.waitForTimeout(1300); assert.ok(await page.locator("canvas").count() > 0, "no confetti"); if (shots) await page.screenshot({ path: join(shots, "yay.png") });
       await page.click(".yay button"); await page.reload(); await page.waitForFunction(() => window.PlantJammer); await page.waitForTimeout(500); assert.ok(await page.locator(".yay").isHidden(), "it celebrates once"); assert.ok(await page.locator(".tip").isHidden()); await page.close();
+    });
+    await run("Update: shows when something newer is live, stays after the panel was open, and says what is new", async () => {
+      list = []; live = "b1"; const page = await inside(), tip = page.locator(".tip.up"), back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); });
+      try {
+        await page.goto(b.url); await page.waitForTimeout(400); assert.ok(await page.locator(".tip").isHidden(), "nothing is newer");
+        await page.evaluate(() => { ["tomato", "basil"].forEach(PlantJammer.pick); PlantJammer.open("flavour"); }); live = "core-2"; await back(); await tip.waitFor(); assert.match(await tip.innerText(), /New version\s*Update/);
+        const box = await tip.boundingBox(), go = await page.locator("#go").boundingBox(); assert.ok(box.x + box.width <= go.x, "it covers the next button"); await page.waitForTimeout(400); if (shots) await page.screenshot({ path: join(shots, "update.png") });
+        await page.click(".open"); await page.getByText("Update to your new version").waitFor(); assert.ok(await tip.isHidden()); await page.click(".x"); await tip.waitFor();
+        live = "b1"; await tip.click(); await page.locator(".yay h2", { hasText: "Updated" }).waitFor(); assert.equal(await page.locator(".yay p").innerText(), "You’re on the newest version."); assert.equal(await page.locator("canvas").count(), 0); assert.ok(await tip.isHidden());
+        assert.deepEqual(await page.evaluate(() => PlantJammer.state().picks.map(x => x.id)), ["tomato", "basil"]);
+        await page.evaluate(() => sessionStorage.setItem("plantjammer-updated-from", "1.0.0")); await page.reload(); await page.locator(".yay p", { hasText: NEWS[version] ?? "newest version" }).waitFor(); if (shots) { await page.waitForTimeout(700); await page.screenshot({ path: join(shots, "updated.png") }); }
+        await page.reload(); await page.waitForTimeout(500); assert.ok(await page.locator(".yay").isHidden(), "it says so once");
+        // His own change: ready while the page is older, and celebrated once the page has it.
+        list = [{ id: "c9", kind: "change", text: "Wine tips", status: "working", note: "", undoable: false }]; await back(); await page.locator(".open.busy").waitFor(); live = "c9"; await page.waitForTimeout(300); assert.ok(await tip.isHidden(), "not before it's done");
+        list = [{ ...list[0], status: "live", note: "A wine tip on each recipe." }]; await tip.filter({ hasText: "Your change is ready" }).waitFor(); live = "b1"; await tip.click(); await page.getByText("Your first change is live!").waitFor();
+      } finally { live = ""; await page.close(); }
     });
     await run("a change that fails says so without confetti, and gives the words back", async () => {
       list = []; const page = await inside(); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(b.url);
