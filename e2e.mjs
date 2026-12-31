@@ -129,6 +129,25 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       for (const picks of [[], ["tomato"], ["tomato", "basil"]]) { const { ctx, page } = await opened(a.url, picks, seen); await page.click("#again"); await both(page, picks.length); await ctx.close(); }
       list = []; const { ctx, page } = await opened(b.url, [], [["plantjammer-yours", "1"]]); await both(page, 0); await ctx.close();
     });
+    // On the home screen iOS once pushed the page down by the status bar and left the round buttons half off the screen. So the page takes the whole screen and keeps clear of the edges itself.
+    if (name === "chromium") await run("an iPhone's status bar and home bar: nothing sits under them, and both round buttons are whole", async () => {
+      for (const [site, own] of [[a, false], [b, true]]) for (const [w, h, i] of [[393, 852, { top: 59, bottom: 34, left: 0, right: 0 }], [852, 393, { top: 0, bottom: 21, left: 59, right: 59 }], [375, 667, { top: 20, bottom: 0, left: 0, right: 0 }]]) {
+        const ctx = await browser.newContext({ viewport: { width: w, height: h }, locale: "en-GB", serviceWorkers: "block", reducedMotion: "reduce" }), page = await ctx.newPage(); page.setDefaultTimeout(6000);
+        await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); const real = Element.prototype.attachShadow; Element.prototype.attachShadow = function () { return real.call(this, { mode: "open" }); }; });
+        await (await ctx.newCDPSession(page)).send("Emulation.setSafeAreaInsetsOverride", { insets: i });
+        await page.goto(site.url); await page.waitForFunction(() => window.PlantJammer); assert.match(await page.locator("meta[name=viewport]").getAttribute("content"), /viewport-fit=cover/);
+        await page.evaluate(() => ["potato", "thyme", "goatcheese"].forEach(PlantJammer.pick)); assert.ok(await page.evaluate(() => PlantJammer.state().picks.length) >= 2);
+        const clear = async (sel, at) => { const r = await page.locator(sel).first().boundingBox(); assert.ok(r, `${sel} is gone on ${at}`); assert.ok(r.y >= i.top - 1 && r.y + r.height <= h - Math.min(i.bottom, 21) + 1 && r.x >= i.left - 1 && r.x + r.width <= w - i.right + 1, `${sel} on ${at} at ${w}x${h}: ${JSON.stringify(r)}`); };
+        for (const at of ["pick", "flavour", "recipe"]) {
+          await page.evaluate(p => { PlantJammer.open(p); scrollTo(0, 0); }, at); await page.waitForTimeout(150);
+          await clear(at === "pick" ? "#look" : ".steps3 button", at); if (at !== "recipe") await clear("#go", at); if (own) await clear("#change-this-app .open", at);
+          if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/edge-${own ? "own" : "free"}-${w}-${at}.png` });
+          await page.evaluate(() => scrollTo(0, 500)); await page.waitForTimeout(100); if (at === "pick") await clear(".cols", "pick, scrolled"); if (at !== "recipe") await clear("#go", at + ", scrolled");
+          if (process.env.SHOTS && w === 393) await page.screenshot({ path: `${process.env.SHOTS}/edge-${own ? "own" : "free"}-${w}-${at}-scrolled.png` });
+        }
+        await ctx.close();
+      }
+    });
     if (name === "chromium") await run("offline after one visit, sign-in and api left alone", async () => {
       const ctx = await browser.newContext(), page = await ctx.newPage(); await page.goto(a.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true);
       await page.reload(); await page.waitForFunction(() => window.PlantJammer); await ctx.close();

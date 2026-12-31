@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plant Jammer</title>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Plant Jammer</title>
 <meta name="description" content="Pick what you have, fine-tune the flavour, get a recipe.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500&family=Work+Sans:wght@400;500;600&display=swap">
 <style>
@@ -9,7 +9,10 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;cursor:p
 :focus-visible{outline:3px solid var(--deep);outline-offset:-3px}
 svg{display:block;overflow:visible}svg *{vector-effect:non-scaling-stroke;stroke-width:1.7px}
 /* The mint bar scrolls away; the column names and your picks stay, right on top of the ingredients. */
-header{display:contents}.bar{background:var(--mint);color:#06392E}.dock{position:sticky;top:0;z-index:5}
+/* The page takes the whole screen, status bar and all, and keeps clear of the edges itself. Left to iOS, a home-screen app could slide down and lose its buttons. */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:"";position:fixed;z-index:6;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--mint)}body:has(#cook.recipe:not([hidden]))::before{background:var(--deep)}
+header{display:contents}.bar{background:var(--mint);color:#06392E}.dock{position:sticky;top:env(safe-area-inset-top);z-index:5}
 .in{max-width:640px;margin:0 auto}
 .top{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 0;min-height:48px}
 h1{font-size:21px;font-weight:600;white-space:nowrap}
@@ -49,7 +52,7 @@ select.on{background-color:var(--pale);border-color:var(--teal);font-weight:600}
 .t.gone{opacity:0;pointer-events:none;visibility:hidden}
 footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 #pick{padding-bottom:90px}
-#go{position:fixed;right:max(18px,calc(50vw - 302px));bottom:26px;z-index:6;width:76px;height:76px;border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 5px 18px #06392e55;display:grid;place-items:center;transition:transform .2s}
+#go{position:fixed;right:max(18px,env(safe-area-inset-right),calc(50vw - 302px));bottom:max(26px,env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 5px 18px #06392e55;display:grid;place-items:center;transition:transform .2s}
 #go svg{width:34px;height:34px;stroke:currentColor;margin-left:4px}#go:active{transform:scale(.93)}
 [hidden]{display:none!important}
 /* Slots: empty places a variant can fill (VARIANTS.md). Empty ones take no room. */
@@ -65,7 +68,7 @@ footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 .steps3 i{flex:none;font-style:normal;font-size:14px;font-weight:600;width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;background:#06392E1c}.recipe .steps3 i{background:#ffffff2e}
 .steps3 [aria-current] i{background:#06392E;color:#fff}.recipe .steps3 [aria-current] i{background:#fff;color:var(--deep)}
 .recipe .steps3 :focus-visible{outline-color:#fff}
-.flavour .undo{position:fixed;left:max(12px,calc(50vw - 308px));bottom:38px;width:min(490px,100vw - 124px);margin:0;padding-left:16px;line-height:1.15}.flavour .undo button{padding:0 10px}
+.flavour .undo{position:fixed;left:max(12px,env(safe-area-inset-left),calc(50vw - 308px));bottom:max(38px,calc(env(safe-area-inset-bottom) + 12px));width:min(490px,100vw - 124px);margin:0;padding-left:16px;line-height:1.15}.flavour .undo button{padding:0 10px}
 #cook{--serif:"Fraunces",Georgia,serif}
 #cook .in{padding-inline:16px}
 #cook h2{font-size:25px;line-height:1.15;font-weight:600;text-wrap:balance}
@@ -106,7 +109,7 @@ button.tile:active{transform:scale(.94)}
 .add{min-height:46px;border-radius:23px;background:var(--pale);color:#06392E;padding:0 16px 0 8px;font-weight:500;display:flex;align-items:center;gap:6px}.add svg{width:30px;height:30px}.add:before{content:"+";font-size:20px;font-weight:400;margin-left:4px}.add:active{background:var(--mint)}
 .slot{margin-top:14px}.add.pick{background:#fff;box-shadow:inset 0 0 0 1.5px #0B5A4966}.add.pick[aria-pressed=true]{background:var(--mint);box-shadow:none}.add.pick[aria-pressed=true]:before{content:"✓";font-size:17px;font-weight:600}
 .add.pick[aria-pressed=true] svg{color:#06392E}.add.pick:disabled{opacity:.4;box-shadow:inset 0 0 0 1.5px #0B5A4933}
-.hero{background:var(--deep);color:#fff;padding:26px 0 30px;scroll-margin-top:0}
+.hero{background:var(--deep);color:#fff;padding:26px 0 30px;scroll-margin-top:env(safe-area-inset-top)}
 .hero .in:after{content:"";display:block;clear:both}
 .hero .lab{color:var(--mint)}.when{display:flex;align-items:center;gap:7px;margin-top:8px;font-size:17px}.when svg{width:20px;height:20px;stroke:currentColor}
 .dishp{float:right;shape-outside:circle(50%);shape-margin:12px;width:112px;height:112px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px #ffffff2e;position:relative;margin:2px 6px 8px 14px}
@@ -138,7 +141,7 @@ button.tile:active{transform:scale(.94)}
 .alt small{display:block;font-size:15px;line-height:1.35;color:var(--soft);margin-top:7px}
 .alt .named{margin-top:8px}.alt .named span{font-size:14px;color:var(--soft);align-self:center;margin-left:4px}
 .foot{font-size:14px;color:var(--soft);padding:18px 0 28px}
-.undo span{flex:1}.undo .x{color:#fff;font-size:20px;font-weight:400;padding:0;width:44px}.undo{position:sticky;bottom:12px;z-index:7;width:min(608px,100% - 24px);margin:0 auto 12px;min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 4px 0 20px;font-size:16px;box-shadow:0 6px 20px #0005}
+.undo span{flex:1}.undo .x{color:#fff;font-size:20px;font-weight:400;padding:0;width:44px}.undo{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:7;width:min(608px,100% - 24px);margin:0 auto 12px;min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:0;padding:0 4px 0 20px;font-size:16px;box-shadow:0 6px 20px #0005}
 .undo button{min-height:44px;padding:0 18px;border-radius:22px;color:var(--mint);font-weight:600}.undo :focus-visible{outline-color:#fff}
 .hero :focus-visible{outline-color:#fff;outline-offset:2px}
 .rise{animation:rise .45s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{opacity:0;transform:translateY(10px)}}
