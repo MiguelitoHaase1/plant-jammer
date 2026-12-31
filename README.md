@@ -31,7 +31,7 @@ npx serve dist/app
 ## Make your own version
 
 Keep this as the core and put your changes on top: other ingredients, other colours, your own boxes on the recipe page. See [VARIANTS.md](VARIANTS.md).
-Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.1.0/plant-jammer-1.1.0.tgz`
+Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.1.1/plant-jammer-1.1.1.tgz`
 
 ## Find your way
 

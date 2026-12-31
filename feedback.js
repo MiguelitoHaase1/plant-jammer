@@ -75,5 +75,7 @@ li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A324
   root.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape" && !alone) close(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !alone && !$(".back").hidden) close(); }); // the button that had the focus may be gone
   document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
+  // The last line of each page must not end up under the button.
+  if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}" }));
   document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); open(); } else look();
 });

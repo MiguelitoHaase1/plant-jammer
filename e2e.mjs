@@ -44,7 +44,9 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       if (shots) await page.screenshot({ path: join(shots, "panel.png") });
       list = [{ ...list[0], status: "live", note: "Added a wine line", undoable: true }]; await page.getByText("Your new version is ready").waitFor();
       if (shots) await page.screenshot({ path: join(shots, "panel-ready.png") });
-      await page.click(".undo"); await page.waitForTimeout(200); assert.equal(sent.at(-1).undo, "c1"); await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "hidden" }); await page.close();
+      await page.click(".undo"); await page.waitForTimeout(200); assert.equal(sent.at(-1).undo, "c1"); await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "hidden" });
+      await page.evaluate(() => { ["basil", "garlic"].forEach(PlantJammer.pick); PlantJammer.open("recipe"); }); await page.waitForSelector(".foot", { state: "visible" }); await page.evaluate(() => scrollTo(0, 1e6));
+      assert.ok(await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".foot")); return r.getBoundingClientRect().bottom < innerHeight - 88; }), "the last line is under the button"); await page.close();
     });
     if (name === "chromium") await run("offline after one visit, sign-in and api left alone", async () => {
       const ctx = await browser.newContext(), page = await ctx.newPage(); await page.goto(a.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true);
