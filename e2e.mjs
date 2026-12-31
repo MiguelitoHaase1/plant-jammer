@@ -14,8 +14,8 @@ const CHECKS = `({
   "the sample's greeting is there, and goes": async ({ app, wait, ok, $ }) => { await wait(() => $("[data-slot=pick-top]").textContent.includes("Hello")); app.pick("tomato"); await wait(() => !$("[data-slot=pick-top]").textContent); },
   "the sample's own ingredient reaches the recipe": async ({ app, wait, $ }) => { ["halloumi", "tomato", "lemon"].forEach(app.pick); app.open("recipe"); await wait(() => /Wine: something/.test($("#plate").textContent) && /Taste it first/.test($("#plate").textContent) && /halloumi/i.test($("#plate .steps").textContent)); },
 })`;
-let list = [], sent = [], live = "";
-const api = { "/api/changes": async ({ method, body }) => { if (method === "GET") return { json: { changes: list, ...(live && { build: live }) } }; sent.push(body); if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
+let list = [], sent = [], live = "", whole = [];
+const api = { "/api/changes": async ({ method, body, query }) => { if (method === "GET") return { json: { changes: query ? whole : list, ...(live && { build: live }) } }; sent.push(body); if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
 
 for (const name of ["chromium", "webkit"].filter(n => !only.length || only.includes(n))) {
   const browser = await playwright[name].launch();
@@ -90,6 +90,23 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
         list = [{ id: "c9", kind: "change", text: "Wine tips", status: "working", note: "", undoable: false }]; await back(); await page.locator(".open.busy").waitFor(); live = "c9"; await page.waitForTimeout(300); assert.ok(await tip.isHidden(), "not before it's done");
         list = [{ ...list[0], status: "live", note: "A wine tip on each recipe." }]; await tip.filter({ hasText: "Your change is ready" }).waitFor(); live = "b1"; await tip.click(); await page.getByText("Your first change is live!").waitFor();
       } finally { live = ""; await page.close(); }
+    });
+    await run("the change log: a number for each, a rank, more confetti for a new rank, and all of them on request", async () => {
+      const row = (n, made, more = {}) => ({ id: `r${n}`, kind: "change", text: `Wish ${n}`, status: "live", note: `Did ${n}.`, undoable: n === made, n, made, at: "2026-12-31T14:00:00Z", ...more });
+      const page = await inside(), back = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); });
+      const land = async (n, made) => { list = [row(n, made - 1, { status: "working", n: null, undoable: false })]; await back(); await page.locator(".open.busy").waitFor(); list = [row(n, made)]; await page.reload(); await page.locator(".yay h2").waitFor(); };
+      try {
+        list = []; await page.goto(b.url); await page.click(".open"); await page.waitForTimeout(200); assert.ok(await page.locator(".rank").isHidden(), "nothing to count yet"); await page.click(".x");
+        await land(1, 1); assert.equal(await page.locator(".yay h2").innerText(), "Your first change is live!"); assert.equal(await page.locator(".won").innerText(), "New rank: Apprentice");
+        await land(4, 4); assert.equal(await page.locator(".yay h2").innerText(), "Change number 4 is live!"); assert.equal(await page.locator(".won").innerText(), "1 more to Line cook");
+        await land(5, 5); assert.equal(await page.locator(".won").innerText(), "New rank: Line cook"); await page.waitForTimeout(1700); assert.ok(await page.locator("canvas").count() >= 3, "a new rank gets more confetti"); if (shots) await page.screenshot({ path: join(shots, "rank.png") });
+        await page.click(".yay button"); whole = [row(0, 14, { id: "f", status: "failed", n: null, text: "Fly" }), ...Array.from({ length: 14 }, (_, i) => row(14 - i, 14))]; list = whole.slice(0, 12);
+        await page.click(".open"); await page.locator(".rank strong", { hasText: "changes made · Sous-chef" }).waitFor(); assert.equal(await page.locator(".rank>b").innerText(), "14"); assert.equal(await page.locator(".rank small").innerText(), "11 more to Head chef");
+        assert.equal(await page.locator(".sheet > ul li").count(), 12); assert.match(await page.locator(".sheet > ul li").nth(1).innerText(), /^14\s*Wish 14[\s\S]*Live 31 Dec\. Did 14\./); assert.equal(await page.locator(".sheet > ul li").first().locator("s").count(), 0, "a failed one has no number");
+        if (shots) { await page.waitForTimeout(500); await page.screenshot({ path: join(shots, "log.png") }); }
+        await page.click(".all"); await page.waitForFunction(() => document.getElementById("change-this-app").shadowRoot.querySelectorAll(".sheet > ul li").length === 15); assert.ok(await page.locator(".all").isHidden()); assert.equal(await page.locator(".sheet > ul li s").last().innerText(), "1");
+        await back(); await page.waitForTimeout(300); assert.equal(await page.locator(".sheet > ul li").count(), 15, "the log stays open");
+      } finally { list = []; whole = []; await page.close(); }
     });
     await run("a change that fails says so without confetti, and gives the words back", async () => {
       list = []; const page = await inside(); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(b.url);

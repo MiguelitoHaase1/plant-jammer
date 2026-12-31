@@ -1,6 +1,6 @@
 // The "Change this app" button of a variant, and the welcome that introduces it. Off in the core itself. It sends what someone types to `url`
 // on the same address and shows what became of it. It lives in a closed shadow root, so a variant's own style can't hide or bend it.
-//   GET url → { build, changes: [{ id, kind, text, status, note, undoable }] }, newest first. build: what is live now. Another one than this page's: "Update" · POST url { request, text, about } or { request, undo: id } · 401: go to `login`
+//   GET url → { build, changes: [{ id, kind, text, status, note, undoable, n, made, at }] }, newest first. n: its number, made: how many are live, at: when. All three may be left out. GET url?log=1: all of them. build: what is live now. Another one than this page's: "Update" · POST url { request, text, about } or { request, undo: id } · 401: go to `login`
 // extras: what an extension adds, each with a switch here and in the welcome. window.PlantJammerExtras keeps what is on.
 // The lemon comes from the page's own --lemon. Everything that moves stands still when the phone asks for less motion.
 (function ({ url, login, build, core = "", news = "", welcome = {}, extras = [], open: alone }) {
@@ -35,6 +35,10 @@ textarea::placeholder{color:#5B6664}textarea:focus{outline:0;border-color:#0B5A4
 .stage p{font-size:15px;text-align:center;margin-top:8px;color:#3C4846}
 ul{list-style:none;padding:0;margin-top:14px}ul li{border-top:1px solid #DDE3E1;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
 li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#5B6664;overflow-wrap:anywhere}
+li b s{display:inline-block;min-width:26px;margin-right:8px;padding:0 7px;border-radius:13px;background:#0B5A49;color:#fff;font-size:14px;line-height:26px;font-weight:600;text-align:center;text-decoration:none}li time{font:inherit;color:inherit}
+.rank{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:16px;background:#0B5A49}.rank *{color:#fff}.rank>b{font:600 46px/1 "Fraunces",Georgia,serif;color:#45DFB1}.rank strong{display:block;font-weight:600}.rank small{display:block;font-size:14px;line-height:1.3;color:#E9FBF4}
+.bar{grid-column:1/-1;height:10px;margin-top:12px;border-radius:5px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:#F7C948}.all{width:100%;color:#0B5A49;font-weight:600;border-top:1px solid #DDE3E1}
+.yay .won{width:fit-content;margin:12px auto 0;padding:7px 16px;border-radius:18px;background:#F7C948;color:#06392E;font-weight:600}.yay .won.small{padding:0;background:none;color:#45DFB1}
 li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
 .hi{position:fixed;inset:0;z-index:62;overflow-y:auto;overscroll-behavior:contain;background:#0B5A49;outline:0;text-align:center;display:flex;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom))}.hi :focus-visible{outline-color:#fff}
 .hi>div{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}.hi .lem{width:min(210px,23vh)}
@@ -66,7 +70,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
 <button class="new" hidden>Update to your new version</button>
 <div class="stage" role="status" hidden><ol><li>Got it</li><li>Building</li><li>Testing</li><li>Live</li></ol><p></p></div>
 <textarea maxlength="2000" aria-label="What should change?"></textarea>
-<button class="send" disabled>Make it happen</button><p class="say" role="status"></p><div class="mine" hidden><h3>Your extras</h3><div class="extras"></div></div><ul></ul></div></div></div>
+<button class="send" disabled>Make it happen</button><p class="say" role="status"></p><div class="rank" hidden><b></b><div><strong></strong><small></small></div><div class="bar" aria-hidden="true"><i></i></div></div><div class="mine" hidden><h3>Your extras</h3><div class="extras"></div></div><ul></ul><button class="all" hidden></button></div></div></div>
 <div class="hi" role="dialog" aria-modal="true" aria-labelledby="hi-t" tabindex="-1" hidden><div><span class="lem" role="img" aria-label="A lemon in sunglasses, playing the trumpet"><s>♪</s><s>♫</s><s>♪</s></span>
 <h2 id="hi-t" data-step="1">Welcome to your <em>personal version</em> of Plant Jammer</h2><p class="text" data-step="1">This one is yours. If you want it different, just say so.</p>
 <p class="gift" data-step="1">And you get something right away. Keep these extras on, or switch them off.</p><div class="extras" data-step="1"></div><button class="first next" data-step="1">Next: make it yours</button>
@@ -74,15 +78,18 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
 <div class="meet" data-step="2"><span class="pen">${PENCIL}</span><p>Tap the pencil and say what you want, in your own words. Try one:</p></div>
 <div class="wish" data-step="2"></div><p class="small" data-step="2">Claude builds it, tests it and puts it live, often in a minute or two. You can always undo it.</p>
 <button class="first go" data-step="2">Make my first change</button><button class="cook" data-step="2">Start cooking</button></div></div>
-<div class="yay" role="status" hidden><span class="lem play" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><h2></h2><p></p><button>Lovely</button></div>`;
+<div class="yay" role="status" hidden><span class="lem play" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><h2></h2><p></p><div class="won" hidden></div><button>Lovely</button></div>`;
   const $ = s => root.querySelector(s), calm = matchMedia("(prefers-reduced-motion:reduce)"), busy = c => ["queued", "working", "testing"].includes(c.status), store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
   const WORDS = { queued: "Waiting its turn", working: "Claude is building it", testing: "Testing it", live: "Live", failed: "Not changed", undone: "Undone" };
   const STAGE = { queued: [0, "The lemon has your note. You can go on cooking."], working: [1, "Claude is building it. You can go on cooking."], testing: [2, "Tasting it before you get it."] };
+  // What the changes add up to. Ranks from a kitchen.
+  const RANKS = [[1, "Apprentice"], [3, "Kitchen hand"], [5, "Line cook"], [10, "Sous-chef"], [25, "Head chef"], [50, "Star chef"], [100, "Kitchen legend"]];
+  const rank = n => { const i = RANKS.findLastIndex(([from]) => n >= from), next = RANKS[i + 1]; return { name: RANKS[i]?.[1] ?? "", from: RANKS[i]?.[0] ?? 0, next, more: next ? `${next[0] - n} more to ${next[1]}` : "The highest rank there is" }; };
   const WISHES = welcome.wishes ?? ["Never show me mushrooms", "Write the steps so my kids can help", "Make it look like a summer evening"];
   const DRAFT = "plantjammer-change-draft", WATCH = "plantjammer-watching", SEEN = "plantjammer-yours", FIRST = "plantjammer-cheered", FROM = "plantjammer-updated-from";
   const before = new Set((() => { try { return JSON.parse(store.get(WATCH)) ?? []; } catch { return []; } })()), watched = new Set(before); // changes under way, also from an earlier visit
   const keep = () => store.set(WATCH, watched.size ? JSON.stringify([...watched].slice(-20)) : null);
-  let timer = 0, sending = false, request = "", from = null, looked = false, tipFor = null, hint = 0;
+  let timer = 0, sending = false, request = "", from = null, looked = false, log = null, tipFor = null, hint = 0;
   const say = (text, link) => { $(".say").textContent = text; if (link) { const a = document.createElement("a"); a.href = login; a.textContent = "Sign in"; $(".say").append(" ", a); } };
 
   // Confetti in the colours of the four columns, with lemon slices and leaves in it. (x, y): where from. way: the middle of the spray, in radians.
@@ -109,8 +116,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   const blow = (lem, o) => { confetti(...bell(lem), o); if (!calm.matches) lem.animate([{ scale: "1" }, { scale: "1.16 .9", offset: .25 }, { scale: ".94 1.1", offset: .55 }, { scale: "1" }], { duration: 420, easing: "ease-out" }); };
   const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-  async function call(body) {
-    const res = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
+  async function call(body, more = "") {
+    const res = await fetch(url + more, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
     if (res.status === 401) throw Object.assign(new Error("You're signed out."), { out: true });
     const data = await res.json().catch(() => null);
     if (!res.ok || !data) throw new Error(data?.error ?? "That didn't get through. Try again.");
@@ -124,16 +131,17 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     t.hidden = !$(".back").hidden;
   }
   // The change is in the page you are looking at: this is the moment to celebrate.
-  function reveal(c) {
-    const undo = c.kind === "undo", first = !undo && !store.get(FIRST), box = $(".yay"); if (!undo) store.set(FIRST, "1");
-    box.querySelector("h2").textContent = undo ? "Back to how it was" : first ? "Your first change is live!" : "It’s live!"; box.querySelector("p").textContent = undo ? c.text : c.note || c.text; box.hidden = false;
-    if (!undo) for (const wait of [350, 900]) setTimeout(() => { if (!box.hidden) blow(box.querySelector(".lem"), { n: 90, power: 19, way: -Math.PI / 2 + (wait > 500 ? .25 : -.3), wide: .9 }); }, wait);
+  function reveal(c, many = 1) {
+    const n = c.kind === "undo" ? 0 : c.n ?? 0, r = rank(n), up = n > 0 && r.from > n - many, undo = c.kind === "undo", first = !undo && (n ? n === 1 : !store.get(FIRST)), box = $(".yay"); if (!undo) store.set(FIRST, "1");
+    box.querySelector("h2").textContent = undo ? "Back to how it was" : first ? "Your first change is live!" : n ? `Change number ${n} is live!` : "It’s live!"; box.querySelector("p").textContent = undo ? c.text : c.note || c.text; box.hidden = false;
+    const won = box.querySelector(".won"); won.hidden = !n; won.classList.toggle("small", !up); won.textContent = up ? `New rank: ${r.name}` : r.more;
+    if (!undo) for (const wait of up ? [350, 900, 1500, 2100, 2700] : [350, 900]) setTimeout(() => { if (!box.hidden) blow(box.querySelector(".lem"), { n: 90, power: 19, way: -Math.PI / 2 + (wait % 200 ? -.3 : .25), wide: .9 }); }, wait);
     setTimeout(() => { box.hidden = true; }, 12000);
   }
   // After an update that wasn't his own change: say what is new, without the confetti.
   function updated() {
     let was = null; try { was = sessionStorage.getItem(FROM); sessionStorage.removeItem(FROM); } catch {} if (was === null || alone || !$(".yay").hidden) return;
-    const box = $(".yay"); box.querySelector("h2").textContent = "Updated"; box.querySelector("p").textContent = was !== core && news || "You’re on the newest version."; box.hidden = false; setTimeout(() => { box.hidden = true; }, 12000);
+    const box = $(".yay"); box.querySelector("h2").textContent = "Updated"; box.querySelector("p").textContent = was !== core && news || "You’re on the newest version."; box.querySelector(".won").hidden = true; box.hidden = false; setTimeout(() => { box.hidden = true; }, 12000);
   }
   function show({ changes, build: live }) {
     const newer = !!live && !!build && live !== build, mine = changes.findIndex(c => c.id === build), done = []; let ready = null;
@@ -144,7 +152,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
       if (mine >= 0 ? mine <= i : live && build ? !newer : !looked && before.has(c.id)) { done.push(c); return; }
       ready ??= c;
     });
-    if (done.length && $(".hi").hidden && !alone) { done.forEach(c => watched.delete(c.id)); if (!ready) reveal(done[0]); } else if (alone) done.forEach(c => watched.delete(c.id));
+    if (done.length && $(".hi").hidden && !alone) { done.forEach(c => watched.delete(c.id)); if (!ready) reveal(done[0], done.filter(c => c.n).length); } else if (alone) done.forEach(c => watched.delete(c.id));
     keep();
     const now = changes.filter(busy).at(-1), pen = $(".open");
     if (!looked) updated(); looked = true;
@@ -154,9 +162,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     $(".pack .lem").classList.toggle("play", !!now); pen.classList.toggle("busy", !!now && !ready); pen.classList.toggle("ready", fresher);
     $(".open i").hidden = !now && !fresher; $(".open i").className = fresher ? "ready" : "";
     pen.setAttribute("aria-label", "Change this app" + (fresher ? ", a new version is ready" : now ? ", a change is on its way" : ""));
-    $("ul").replaceChildren(...changes.map(c => {
+    const made = changes[0]?.made ?? 0, r = rank(made); $(".rank").hidden = !made;
+    if (made) { $(".rank>b").textContent = made; $(".rank strong").textContent = (made === 1 ? "change" : "changes") + " made · " + r.name; $(".rank small").textContent = r.more; $(".bar i").style.width = (r.next ? 100 * (made - r.from + .15) / (r.next[0] - r.from) : 100) + "%"; }
+    if (log) log = [...changes, ...log.filter(c => !changes.some(x => x.id === c.id))]; const rows = log ?? changes;
+    $(".all").hidden = !!log || !made || rows.filter(c => c.n).length >= made; $(".all").textContent = `See all ${made} changes`;
+    $("ul").replaceChildren(...rows.map(c => {
       const li = document.createElement("li"), what = document.createElement("b"), how = document.createElement("span"), act = (name, text, label, fn) => { const b = document.createElement("button"); b.className = name; b.textContent = text; b.setAttribute("aria-label", label + c.text); b.onclick = fn; li.append(b); };
-      what.textContent = c.kind === "undo" ? "Undo: " + c.text : c.text; how.textContent = WORDS[c.status] + (c.note ? ". " + c.note : "");
+      what.textContent = c.kind === "undo" ? "Undo: " + c.text : c.text; if (c.n) { const s = document.createElement("s"); s.textContent = c.n; s.setAttribute("aria-label", `Change ${c.n}:`); what.prepend(s); } how.textContent = WORDS[c.status] + (c.at && !busy(c) ? ` ${new Date(c.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "") + (c.note ? ". " + c.note : "");
       how.className = busy(c) ? "busy" : c.status; li.append(what);
       if (c.undoable && !now) act("undo", "Undo", "Undo: ", () => send({ undo: c.id }));
       else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { fill(c.text); $("textarea").focus(); });
@@ -170,6 +182,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     catch (e) { if (!$(".back").hidden) { say(e.out ? e.message : navigator.onLine === false ? "You're offline. Changes need the internet." : e.message, e.out); $(".say").dataset.net = "1"; } if (e.out) next = 0; }
     clearTimeout(timer); if (next && !document.hidden) timer = setTimeout(look, next);
   }
+  $(".all").onclick = async () => { $(".all").disabled = true; try { const all = await call(null, "?log=1"); log = all.changes; show(all); } catch (e) { say(e.out ? e.message : "The log didn't come through. Try again.", e.out); } $(".all").disabled = false; };
   const fill = text => { $("textarea").value = text; $("textarea").dispatchEvent(new Event("input")); };
   // His words fold up into a note and fly into the lemon, who plays them on.
   function fly(text) {

@@ -33,13 +33,13 @@ export function ruleChecks(variant, extension) {
 }
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
-/** Serves a built app on this machine. api: { "/path": async (request) => ({ status, json }) }, with request = { method, body }. */
+/** Serves a built app on this machine. api: { "/path": async (request) => ({ status, json }) }, with request = { method, query, body }. */
 export async function serve(dir, { api = {}, headers = {} } = {}) {
   const server = createServer(async (req, res) => {
-    const path = new URL(req.url, "http://x").pathname;
+    const { pathname: path, search: query } = new URL(req.url, "http://x");
     if (api[path]) {
       let raw = ""; for await (const c of req) raw += c;
-      const { status = 200, json = {} } = await api[path]({ method: req.method, body: raw ? JSON.parse(raw) : null });
+      const { status = 200, json = {} } = await api[path]({ method: req.method, query, body: raw ? JSON.parse(raw) : null });
       return res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(json));
     }
     const file = join(dir, normalize(path === "/" ? "/index.html" : path));
