@@ -67,7 +67,9 @@ export async function journey(browser, url, { feedback = false, checks = "", sho
   const { ctx, page } = await fresh();
   const step = async (name, fn) => { try { await fn(); } catch (e) { throw new Error(`${name}: ${e.message.split("\n")[0]}${problems.length ? ` (the page said: ${problems.slice(0, 3).join(" | ")})` : ""}`); } if (problems.length) throw new Error(`${name}: the page said: ${problems.slice(0, 3).join(" | ")}`); done.push(name); };
   const sound = async (at) => {
-    const wide = await page.evaluate(() => { const y = scrollY; scrollTo(99, y); const x = scrollX; scrollTo(0, y); return x; }); // as far as a thumb can push it assert.ok(wide <= 1, `${at} is ${wide} px too wide`);
+    // Measured as far as a thumb can push it.
+    const wide = await page.evaluate(() => { const y = scrollY; scrollTo(99, y); const x = scrollX; scrollTo(0, y); return x; });
+    assert.ok(wide <= 1, `${at} is ${wide} px too wide`);
     assert.doesNotMatch(await page.evaluate(() => document.body.innerText), /\bundefined\b|\bNaN\b|\[object /, `${at} shows broken text`);
     if (feedback) assert.ok(await page.evaluate(() => { const y = innerHeight - 60, x = Math.max(18, innerWidth / 2 - 302) + 28; return document.elementFromPoint(x, y)?.id === "change-this-app"; }), `on ${at} something covers the Change this app button`);
     if (shots) await page.screenshot({ path: join(shots, `${at}.png`) });

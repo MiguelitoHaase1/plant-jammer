@@ -25,6 +25,12 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
     const a = await serve(plain), b = await serve(mine, { api }), c = await serve(loud);
     await run("the core alone, " + (await journey(browser, a.url, { shots })).length + " steps", () => {});
     await run("with the sample variant, " + (await journey(browser, b.url, { feedback: true, checks: CHECKS, shots: shots && join(shots, "variant") })).length + " steps", () => {});
+    await run("the walk stops at a page that is too wide, broken text, a covered button and a failing check", async () => {
+      for (const [bend, why] of [[{ css: "body{overflow:visible!important}#pick footer{width:600px;max-width:none}html{overflow-x:auto}" }, /px too wide/], [{ js: 'PlantJammer.slot("pick-top", () => "undefined")' }, /broken text/], [{ css: "#go,.logo{}body::after{content:'';position:fixed;inset:0;z-index:99}" }, /covers|Timeout|intercepts/], [{ js: "nothing()" }, /nothing is not defined|variable: nothing/], [{}, /never: .*no/]]) {
+        const out = temp(); buildApp({ out, variant: { feedback: SAMPLE.feedback, ...bend } }); const s = await serve(out, { api: { "/api/changes": async () => ({ json: { changes: [] } }) } });
+        try { await assert.rejects(journey(browser, s.url, { feedback: true, checks: Object.keys(bend).length ? "" : '({ never: async ({ ok }) => ok(false, "no") })' }), why); } finally { await s.close(); }
+      }
+    });
     await run("a slot that throws leaves the rest of the app alone", async () => {
       const page = await browser.newPage(), said = []; page.on("console", m => m.type() === "error" && said.push(m.text())); await page.goto(c.url);
       await page.evaluate(() => { ["tomato", "basil", "garlic"].forEach(PlantJammer.pick); PlantJammer.open("flavour"); }); await page.waitForSelector(".ring", { state: "visible" }); assert.ok(said.some(s => s.includes("slot flavour-bottom failed"))); await page.close();
