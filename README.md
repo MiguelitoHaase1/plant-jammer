@@ -16,7 +16,7 @@ It's yours to use, change, sell or build on, under the [MIT licence](LICENSE). T
 
 ## Run it
 
-You need Node 20 or newer. There's nothing to install.
+You need Node 20 or newer. There's nothing to install for this:
 
 ```bash
 npm test         # the tests
@@ -26,6 +26,13 @@ npx serve dist/app
 
 `dist/app` is plain files, so any web host will do.
 
+`npm install && npm run e2e` walks through the app in real browsers. It needs Playwright and its browsers.
+
+## Make your own version
+
+Keep this as the core and put your changes on top: other ingredients, other colours, your own boxes on the recipe page. See [VARIANTS.md](VARIANTS.md).
+Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.1.0/plant-jammer-1.1.0.tgz`
+
 ## Find your way
 
 | File | What's in it |
@@ -34,7 +41,8 @@ npx serve dist/app
 | `engine.mjs` | Scores each pair and sorts the list. `pairScores()` is the function to replace if you have better data |
 | `cook.mjs` | Cuisines, dishes, what to add, what to drop, and how the recipe steps are written |
 | `page.html` | The whole interface |
-| `build.mjs`, `build-pwa.mjs` | Put it together as one page, then as an app that installs and works offline |
+| `index.mjs` | Puts it together as one page, then as an app that installs and works offline. `build.mjs` and `build-pwa.mjs` call it |
+| `checks.mjs`, `feedback.js`, `sample-variant.mjs` | For variants: checks, the "Change this app" button, and an example |
 | `audit.mjs` | Prints what the app says for 113 kitchens. Run it before and after you change a rule |
 
 ## Good to know

@@ -1,9 +1,34 @@
 {
   "name": "plant-jammer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "description": "Tap what you have, see what goes with it, get a recipe. One small page, no server, works offline.",
-  "scripts": { "test": "node --test", "build": "node build.mjs && node build-pwa.mjs" }
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs && node build-pwa.mjs",
+    "e2e": "node e2e.mjs"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./checks": "./checks.mjs",
+    "./package.json": "./package.json",
+    "./VARIANTS.md": "./VARIANTS.md"
+  },
+  "files": [
+    "*.mjs",
+    "!*.test.mjs",
+    "!build*.mjs",
+    "feedback.js",
+    "page.html",
+    "pwa",
+    "VARIANTS.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
 }

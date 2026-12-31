@@ -1,6 +1,7 @@
 // Cuisines, dish types and the "what to cook" page. Written by Claude. The four steps (prep, heat, balance, finish)
 // and the "add something sour" advice follow the first Plant Jammer. No AI runs in the page.
 // One rule runs through it all: rate() decides what a dish is worth, and suggest(), advise() and complete() all ask rate().
+import { changes } from "./changes.mjs";
 const w = s => s.trim().split(/\s+/), setOf = s => new Set(w(s));
 
 // What each ingredient does in a pan. Every ingredient is in exactly one.
@@ -23,6 +24,7 @@ export const PARTS = Object.fromEntries(Object.entries({
   fruit: "orange apple pear strawberry mango pomegranate fig peach raspberry watermelon raisin cherry banana pineapple apricot blackberries blueberries cranberry currant grapes kiwi kumquat melon papaya passion_fruit plum rhubarb",
   bits: "capers black_olives green_olive chocolate bread rye_bread",
 }).map(([k, v]) => [k, w(v)]));
+for (const x of changes.add) PARTS[x.part].push(x.id);
 export const part = Object.fromEntries(Object.entries(PARTS).flatMap(([p, ids]) => ids.map(id => [id, p])));
 
 // Typical for a cuisine: moves up. Typical only for others: hidden. In none of them, or in EVERYWHERE: always shown.
@@ -34,6 +36,7 @@ export const CUISINES = {
   middleeast: { name: "Middle Eastern", ids: w("tahini hummus chickpea lentil aubergine yoghurt feta mint parsley pomegranate sumac cumin coriander cinnamon pistachio almond raisin apricot couscous oliveoil allspice saffron walnut fig black_olives green_olive turmeric oregano sesame honey lemon orange cucumber cauliflower clove paprika millet dill chili") },
   nordic: { name: "Nordic", ids: w("dill horseradish mustard rye_bread butter cream creme_fraiche beetroot potato red_potato cabbage savoy_cabbage red_cabbage green_cabbage kale parsnips turnip kohlrabi apple pear leek chives thyme barley oats rhubarb currant blueberries cranberry blackberries raspberry caraway_seeds radish hazelnut goatcheese gouda cottage_cheese apple_cider_vinegar canola_oil cremini_mushrooms chestnuts celery_leaf allspice honey plum brown_sugar tarragon capers cucumber peas cinnamon") },
 };
+for (const x of changes.add) for (const c of x.cuisines ?? []) CUISINES[c].ids.push(x.id);
 const EVERYWHERE = setOf("tomato onion garlic lemon potato carrot cauliflower broccoli spinach pumpkin sweetpotato peas corn cabbage mushroom honey egg butter yoghurt rice lentil chickpea parsley aubergine zucchini almond walnut apple beetroot leek kale oliveoil cucumber red_bell_pepper green_bell_pepper red_onion avocado orange bread chocolate cream raspberry blueberries blackberries plum");
 const listed = new Set(Object.values(CUISINES).flatMap(c => c.ids));
 export const fitsCuisine = (id, c) => !c || EVERYWHERE.has(id) || !listed.has(id) || CUISINES[c].ids.includes(id);
@@ -237,6 +240,7 @@ export const DISHES = {
       };
     } },
 };
+for (const x of changes.add) for (const d of x.dishes ?? []) { DISHES[d].stars.push(x.id); if (x.part === "fruit") DISHES[d].fruit?.push(x.id); }
 export const fitsDish = (id, d) => {
   if (!d) return true;
   const D = DISHES[d], p = part[id];

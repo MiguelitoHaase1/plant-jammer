@@ -1,2 +1,4 @@
 *.test.mjs
 dist
+node_modules
+e2e.mjs

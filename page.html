@@ -52,6 +52,9 @@ footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 #go{position:fixed;right:max(18px,calc(50vw - 302px));bottom:26px;z-index:6;width:76px;height:76px;border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 5px 18px #06392e55;display:grid;place-items:center;transition:transform .2s}
 #go svg{width:34px;height:34px;stroke:currentColor;margin-left:4px}#go:active{transform:scale(.93)}
 [hidden]{display:none!important}
+/* Slots: empty places a variant can fill (VARIANTS.md). Empty ones take no room. */
+[data-slot]:empty,.flavour>[data-slot^=recipe],.recipe>[data-slot^=flavour]{display:none}
+[data-slot]{overflow-wrap:break-word}#pick>[data-slot],#cook>[data-slot]{max-width:640px;margin-inline:auto;padding:14px 16px}
 /* Flavour: the counter (mint), the taste (white). Recipe: the plate (deep green), the other two dishes (pale). */
 .flavour #plate,.flavour .others,.flavour .foot,.recipe .counter,.recipe .taste{display:none}
 .flavour{padding-bottom:96px}
@@ -211,7 +214,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 </div></div>
 <div id="intro-hint" role="status" hidden><span></span><button aria-label="Hide this tip">×</button></div>
 <!-- ==== /INTRO (HTML) ==== -->
-<header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="again" aria-label="Show the welcome again"></button><div class="tb"><button class="clear" id="clear" aria-label="Reset: start over" hidden>Reset</button>
+<header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="again" aria-label="Show the welcome again"></button><div class="tb"><span data-slot="bar"></span><button class="clear" id="clear" aria-label="Reset: start over" hidden>Reset</button>
 <button class="ic" id="tune" aria-label="Filters" aria-expanded="false" aria-controls="tunebox"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8"/><circle cx="14" cy="7.5" r="2.7"/><circle cx="10" cy="16.5" r="2.7"/></svg><i id="count" hidden></i></button>
 <button class="ic" id="look" aria-label="Search" aria-expanded="false" aria-controls="findbox"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div></div>
 <div class="find" id="findbox" hidden><input id="find" type="search" placeholder="Find an ingredient" aria-label="Find an ingredient" autocomplete="off"></div>
@@ -220,7 +223,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <p class="say" id="say" aria-live="polite"></p></div></div>
 <div class="dock"><div class="cols"><div class="in"><span>Bulk</span><span>Splash</span><span>Boost</span><span>Top</span></div></div>
 <div class="picks" id="picks" hidden><div class="in"><div></div><div></div><div></div><div></div></div></div></div></header>
-<main id="pick"><div id="list"></div>
+<main id="pick"><div data-slot="pick-top"></div><div id="list"></div><div data-slot="pick-bottom"></div>
 <footer>The icons and columns come from the first Plant Jammer. The rest was written with Claude. It all runs on your phone. <span id="time"></span></footer></main>
 <button id="go" hidden aria-label="Next: what to cook"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4l8 8-8 8"/></svg></button>
 <main id="cook" hidden></main>
@@ -289,6 +292,32 @@ const pairs = pairScores(all), $ = id => document.getElementById(id), H = 128;
 const pic = x => `<svg viewBox="0 0 152 152" fill="none" aria-hidden="true">${icons[x.id]}</svg>`;
 const ENOUGH = 3, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 let stack = [], surprise = false, cuisine = "", dish = "", fresh = -1;
+/* ==== HOOKS: what a variant may use. Kept stable between versions; VARIANTS.md has the list. ==== */
+const places = Object.fromEntries([...document.querySelectorAll("[data-slot]")].map(e => [e.dataset.slot, e])), fills = new Map(), alters = { order: [], recipe: [] }, hears = [];
+for (const name of ["flavour-top", "flavour-bottom", "recipe-top", "recipe-ingredients", "recipe-steps", "recipe-bottom"]) { places[name] = el("div"); places[name].dataset.slot = name; }
+let shownDish = null, waits = false;
+const safely = (what, fn, or) => { try { return fn(); } catch (e) { console.error(`variant: ${what} failed:`, e); return or; } };
+const state = () => ({ page: page || "pick", picks: stack.map(i => all[i]).reverse(), cuisine, dish, recipe: shownDish });
+// Whatever a variant does wrong stays in its own slot: the app goes on.
+const altered = (kind, value) => alters[kind].reduce((v, fn) => safely(kind, () => fn(v, state()), v) ?? v, value);
+const redraw = () => { if (!waits) { waits = true; queueMicrotask(() => { waits = false; draw(); }); } };
+function fillSlots() {
+  const s = state();
+  for (const [name, fns] of fills) places[name].replaceChildren(...fns.map(fn => safely(`slot ${name}`, () => fn(s), null)).filter(x => x != null && x !== false && x !== ""));
+  hears.forEach(fn => safely("onDraw", () => fn(s)));
+}
+const known = (id, from = all) => { const i = from.findIndex(x => x.id === id); if (i < 0) throw new Error("no ingredient with id " + id); return i; };
+window.PlantJammer = Object.freeze({
+  slot(name, fn) { if (!places[name]) throw new Error(`no slot "${name}". There are: ${Object.keys(places).join(", ")}`); fills.set(name, [...(fills.get(name) ?? []), fn]); redraw(); },
+  alter(kind, fn) { if (!alters[kind]) throw new Error(`can't alter "${kind}", only: ${Object.keys(alters).join(", ")}`); alters[kind].push(fn); redraw(); },
+  onDraw(fn) { hears.push(fn); redraw(); },
+  redraw, state, el, slots: Object.freeze(Object.keys(places)), ingredients: Object.freeze([...all]), ingredient: id => all[known(id)],
+  icon: id => { const box = el("span", { innerHTML: pic(all[known(id)]) }), svg = box.firstChild; svg.classList.add("c" + cols[id]); return svg; },
+  pick: id => { const i = known(id); if (!stack.includes(i)) { add(i); draw(); } }, drop: id => { const i = known(id); stack = stack.filter(s => s !== i); draw(); },
+  clear: () => { stack = []; draw(); }, open: to => open(to === "pick" ? "" : to),
+  store: Object.freeze({ get: (k, or = null) => { try { return JSON.parse(localStorage.getItem("plantjammer-variant-" + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("plantjammer-variant-" + k, JSON.stringify(v)); return true; } catch { return false; } } }),
+});
+/* ==== /HOOKS ==== */
 const options = (id, any, from) => { $(id).append(new Option(any, "")); for (const [k, v] of Object.entries(from)) $(id).append(new Option(v.name, k)); };
 options("cuisine", "Cuisine", CUISINES); options("dish", "Dish", DISHES);
 const ok = i => fitsCuisine(all[i].id, cuisine) && fitsDish(all[i].id, dish), plus = i => lift(all[i].id, cuisine, dish), good = i => cooksWith(all[i].id, stack.map(s => all[s].id));
@@ -299,7 +328,7 @@ const tiles = all.map((x, i) => {
   $("list").append(b); return { b, why: b.querySelector("small"), key: x.name.toLowerCase() };
 });
 function draw(toTop) {
-  const t = performance.now(), order = rank(all, pairs, stack, surprise, ok, plus, good), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
+  const t = performance.now(), order = altered("order", rank(all, pairs, stack, surprise, ok, plus, good)), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
   for (const r of order) {
     const { b, why, key } = tiles[r.i], c = cols[all[r.i].id];
     if (q && !key.includes(q)) continue;
@@ -330,7 +359,7 @@ function draw(toTop) {
   $("clear").hidden = !stack.length; $("cuisine").classList.toggle("on", !!cuisine); $("dish").classList.toggle("on", !!dish);
   const on = [cuisine, dish, surprise].filter(Boolean).length; $("count").hidden = !on; $("count").textContent = on; $("untune").hidden = !on; $("tune").setAttribute("aria-label", on ? `Filters, ${on} on` : "Filters");
   $("time").textContent = stack.length ? (ms < 1 ? "Matched in under 1 ms." : `Matched in ${Math.round(ms)} ms.`) : "";
-  view(); if (toTop) scrollTo(0, 0);
+  shownDish = null; view(); fillSlots(); if (toTop) scrollTo(0, 0);
 }
 // Three pages: pick, #flavour, #recipe. After picking you may drop down to two.
 const PAGES = [["", "Pick"], ["flavour", "Flavour"], ["recipe", "Recipe"]], open = to => { location.hash = to; view(); };
@@ -387,7 +416,7 @@ function drawCook() {
     ui = { counter: el("div", { className: "in" }), head: el("h2"), ring: ring(), words: el("div"), plate: el("article", { id: "plate" }), others: el("section", { className: "others" }), undo: el("div", { className: "undo" }), nav: el("nav", { className: "in" }) };
     ui.nav.setAttribute("aria-label", "Steps");
     ui.undo.setAttribute("role", "status");
-    box.replaceChildren(el("div", { className: "steps3" }, ui.nav), el("section", { className: "counter" }, ui.counter), el("section", { className: "taste" }, el("div", { className: "in" }, ui.head, ui.ring, ui.words)), ui.plate, ui.others,
+    box.replaceChildren(el("div", { className: "steps3" }, ui.nav), places["flavour-top"], el("section", { className: "counter" }, ui.counter), el("section", { className: "taste" }, el("div", { className: "in" }, ui.head, ui.ring, ui.words)), places["flavour-bottom"], places["recipe-top"], ui.plate, places["recipe-bottom"], ui.others,
       el("p", { className: "foot in", textContent: "The dishes come from fixed rules, not from an AI. Times are rough. Nothing you pick leaves this page." }), ui.undo);
   }
   if (k + cuisine + dish + [...spared].map(x => x.id) !== tickFor) { ticked = null; tickFor = k + cuisine + dish + [...spared].map(x => x.id); }
@@ -396,7 +425,7 @@ function drawCook() {
   const items = stack.map(i => all[i]).reverse(), can = items.length > 2;
   const adv = shut === k ? null : advise(items, (a, b) => pairs[num.get(a) * n + num.get(b)], { cuisine, dish });
   const going = adv ? adv.drop.filter(o => !spared.has(o.x)).map(o => o.x) : [], out = new Set(going), basis = items.filter(x => !out.has(x)), big = adv && adv.drop.length > 2;
-  const list = suggest(basis, { cuisine, dish: dish || (adv ? adv.dish : heldFor === k ? held : "") }), cur = list.find(s => s.id === hero) ?? list[0];
+  const list = suggest(basis, { cuisine, dish: dish || (adv ? adv.dish : heldFor === k ? held : "") }).map(s => altered("recipe", s)), cur = shownDish = list.find(s => s.id === hero) ?? list[0];
   const remove = x => change("Dropped " + lows(x), () => { stack = stack.filter(i => all[i] !== x); });
   const follow = () => change(going.length === 1 ? "Dropped " + lows(going[0]) : `Dropped ${going.length} ingredients`, () => { stack = stack.filter(i => !out.has(all[i])); hero = ""; }, adv.dish);
   const stay = () => { shut = k; draw(); ui.back.focus({ preventScroll: true }); };
@@ -471,11 +500,12 @@ function drawCook() {
   else if (cur.near && !cur.near.own) hk.push(el("p", { className: "near", textContent: `A take on ${cur.near.name}.` }));
   if (!cur.real) hk.splice(0, hk.length, el("p", { className: "lab", textContent: "Not a dish yet" }), el("h2", { tabIndex: -1 }, "Good start", el("em", { textContent: "now add something to build on" })), el("div", { className: "near adds" }, ...base()));
   const uses = el("ul", { className: "uses" }, ...cur.inn.map(x => el("li", { innerHTML: pic(x), className: "c" + cols[x.id] }, x.name)));
-  const sk = [el("span", { className: "lab", textContent: "From your counter" }), uses];
+  const sk = [el("span", { className: "lab", textContent: "From your counter" }), uses, places["recipe-ingredients"]];
   if (cur.real) {
   if (cur.extra) sk.push(el("p", { className: "also" }, el("b", { textContent: "You also need " }), cur.extra + "."));
   if (cur.skip.length) sk.push(el("p", { className: "skip" }, "Not in this one: ", ...cur.skip.flatMap((s, j) => [j ? ", " : "", el("s", { textContent: s })]), "."));
   sk.push(el("ol", { className: "steps" }, ...cur.steps.map(([name, text]) => { const used = named(text, cur.inn); return el("li", {}, el("h3", { textContent: name }), ...text.split(/(?<=[.!?])\s+(?=\S{2,}\s\S+\s)/).map(t => el("p", { textContent: t })), ...(used.length ? [icons3(used, 12)] : [])); })));
+  sk.push(places["recipe-steps"]);
   if (cur.tip) sk.push(el("p", { className: "cooktip" }, el("b", { textContent: "Cook's tip. " }), cur.tip));
   }
   ui.plate.replaceChildren(el("section", { className: "hero" }, el("div", { className: "in" }, ...hk)), el("section", { className: "sheet" }, el("div", { className: "in" }, ...sk)));
