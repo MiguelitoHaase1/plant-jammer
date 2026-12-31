@@ -184,6 +184,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 #intro-hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:8;transform:translateX(-50%);width:min(608px,100% - 24px);min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:8px 4px 8px 20px;font-size:15px;line-height:1.3;text-align:left;box-shadow:0 6px 20px #0005;animation:intro-tip .4s cubic-bezier(.2,.8,.2,1)}
 #intro-hint span{flex:1}#intro-hint button{flex:none;width:44px;height:44px;font-size:20px;color:#fff}#intro-hint :focus-visible{outline-color:#fff}
 @keyframes intro-tip{from{opacity:0;transform:translate(-50%,12px)}}
+.stay .intro-in .lemon,.stay .intro-in>*{animation:none}
 @media(prefers-reduced-motion:reduce){#intro,.logo{transition:none}.intro-in .lemon,.intro-in>*,#intro-hint{animation:none}}
 /* ==== /INTRO + TOP BAR (CSS) ==== */
 </style><script id="lang">/*LANG*/</script></head><body>
@@ -192,6 +193,8 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 (() => {
   let show = !/^#(flavour|recipe)\b/.test(location.hash);
   try { if (show && (localStorage.getItem("plantjammer-intro") || JSON.parse(localStorage.getItem("plantjammer") || "{}").stack?.length)) show = false; } catch {}
+  // A flag on the welcome loads the page again in the other language. Then the welcome is still there, without playing its opening twice.
+  try { if (sessionStorage.getItem("plantjammer-stay")) { sessionStorage.removeItem("plantjammer-stay"); show = true; document.documentElement.classList.add("stay"); } } catch {}
   if (show) document.documentElement.classList.add("intro");
 })();
 </script>
@@ -236,7 +239,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
   const KEY = "plantjammer-intro", root = document.documentElement, $ = id => document.getElementById(id), box = $("intro"), hint = $("intro-hint");
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
   // "1": seen. "2": the tip after the first pick was shown too. Kept in memory when the phone won't store it.
-  let mem = null, isOpen = false, was = 0, timer = 0, replay = false;
+  let mem = null, isOpen = false, was = 0, timer = 0, replay = false, stay = root.classList.contains("stay");
   const get = () => { try { return localStorage.getItem(KEY) ?? mem; } catch { return mem; } }, set = v => { mem = v; try { localStorage.setItem(KEY, v); } catch {} };
   const rest = () => [...document.body.children].filter(e => e !== box && e.tagName !== "SCRIPT");
   const picked = () => $("picks").hidden ? 0 : $("picks").querySelectorAll("button").length;
@@ -246,11 +249,12 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
   const icon = (name, into) => { const t = tile(name); if (!t || into.querySelector("svg")) return !!t; const s = t.querySelector("svg").cloneNode(true); s.classList.add((t.className.match(/\bc\d\b/) ?? ["c0"])[0]); into.prepend(s); return true; };
   // The lemon plays four ingredients out of the trumpet, one into each column.
   function play() {
+    const still = root.classList.contains("stay");
     box.querySelectorAll("[data-pick]").forEach(b => { b.hidden = !icon(b.dataset.pick, b); });
     const lemon = box.querySelector(".lemon"), from = lemon.getBoundingClientRect(), x0 = from.left + from.width * .93, y0 = from.top + from.height * .5;
     box.querySelectorAll("[data-show]").forEach((li, j) => {
       const d = li.querySelector("u") ?? li.querySelector("i").appendChild(document.createElement("u")); if (!icon(li.dataset.show, d)) return;
-      d.classList.add("on"); if (calm.matches || !d.animate) return;
+      d.classList.add("on"); if (calm.matches || still || !d.animate) return;
       const r = d.getBoundingClientRect(), dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2, t = { duration: 760, delay: 350 + j * 190, fill: "backwards" };
       d.animate({ translate: [dx + "px 0", "0 0"] }, { ...t, easing: "cubic-bezier(.3,.2,.5,1)" });
       d.animate([{ transform: `translateY(${dy}px) scale(.2)`, opacity: 0, easing: "cubic-bezier(.2,.7,.4,1)" }, { opacity: 1, offset: .1 }, { transform: `translateY(${dy - 40}px) scale(.75)`, offset: .38, easing: "cubic-bezier(.6,0,.9,.7)" }, { transform: "translateY(0) scale(1.1)", offset: .86 }, { transform: "none", opacity: 1 }], t);
@@ -265,7 +269,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
   }
   // start: the name of a first ingredient. quiet: no curtain (picks came back from an earlier visit).
   function hide(start, quiet) {
-    if (!isOpen) return; isOpen = false; if (!get()) set(quiet ? "2" : "1");
+    if (!isOpen) return; isOpen = false; root.classList.remove("stay"); if (!get()) set(quiet ? "2" : "1");
     rest().forEach(e => e.inert = false);
     const end = () => root.classList.remove("intro", "intro-out"), tap = () => ready(() => tile(start)?.click());
     if (quiet || calm.matches) { end(); if (start) tap(); } else { root.classList.add("intro-out"); timer = setTimeout(end, 460); if (start) setTimeout(tap, 300); }
@@ -278,13 +282,14 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
   hint.lastChild.onclick = () => { hint.hidden = true; $("again").focus({ preventScroll: true }); };
   // After the first pick: one tip, once. Any other change to the picks puts it away.
   new MutationObserver(() => {
-    const n = picked(); if (n === was) return;
+    if (stay) return; const n = picked(); if (n === was) return;
     if (isOpen && n && !was) hide("", true);
     else if (!isOpen && !was && n === 1 && get() === "1") { set("2"); hint.firstChild.textContent = "The green ones on top go best with what you’ve picked."; hint.hidden = false; }
     else hint.hidden = true;
     was = n;
   }).observe($("picks"), { attributes: true, childList: true, subtree: true });
-  if (root.classList.contains("intro")) show();
+  // After a switch the picks come back first, so the welcome knows about them.
+  if (stay) { replay = !!get(); ready(() => { stay = false; show(); }); } else if (root.classList.contains("intro")) show();
 })();
 </script>
 <!-- ==== /INTRO (script) ==== -->
@@ -535,7 +540,7 @@ function drawCook() {
 const FLAGS = { en: ["English", `<path style="fill:#012169;stroke:none" d="M0 0h60v30H0z"/><path style="stroke:#fff;stroke-width:6" d="M0 0l60 30M60 0L0 30"/><path style="stroke:#C8102E;stroke-width:2.4" d="M0 0l60 30M60 0L0 30"/><path style="stroke:#fff;stroke-width:10" d="M30 0v30M0 15h60"/><path style="stroke:#C8102E;stroke-width:6" d="M30 0v30M0 15h60"/>`], de: ["Deutsch", `<path style="fill:#000;stroke:none" d="M0 0h60v10H0z"/><path style="fill:#D00;stroke:none" d="M0 10h60v10H0z"/><path style="fill:#FFCE00;stroke:none" d="M0 20h60v10H0z"/>`] };
 for (const box of document.querySelectorAll(".lang")) {
   box.setAttribute("role", "group"); box.setAttribute("aria-label", talk.lang === "de" ? "Sprache" : "Language");
-  for (const [to, [name, art]] of Object.entries(FLAGS)) { const b = el("button", { lang: to, title: name, innerHTML: `<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>`, onclick: () => to !== talk.lang && talk.set(to) }); b.setAttribute("aria-label", name); b.setAttribute("aria-pressed", to === talk.lang); box.append(b); }
+  for (const [to, [name, art]] of Object.entries(FLAGS)) { const b = el("button", { lang: to, title: name, innerHTML: `<svg viewBox="0 0 60 30" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art}</svg>`, onclick: () => { if (to === talk.lang) return; if (box.id === "intro-lang") try { sessionStorage.setItem("plantjammer-stay", "1"); } catch {} talk.set(to); } }); b.setAttribute("aria-label", name); b.setAttribute("aria-pressed", to === talk.lang); box.append(b); }
 }
 $("go").onclick = () => open(page ? "recipe" : "flavour");
 addEventListener("hashchange", () => draw());

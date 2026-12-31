@@ -109,6 +109,26 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.evaluate(() => { PlantJammer.clear(); ["potato", "leek"].forEach(PlantJammer.pick); PlantJammer.open("pick"); }); await page.click("#tune"); await page.click("#lang-switch [lang=en]"); await page.waitForFunction(() => document.documentElement.lang === "en" && window.PlantJammer?.state().picks.length === 2);
       assert.deepEqual((await page.locator("#picks button span").allTextContents()).sort(), ["Leek", "Potato"]); await page.reload(); await page.waitForFunction(() => window.PlantJammer); assert.equal(await page.locator("#clear").textContent(), "Reset"); assert.deepEqual(said, []); await ctx.close();
     });
+    await run("a flag on the welcome changes the language and stays on the welcome: first visit, seen before, with picks, and in a personal version", async () => {
+      const opened = async (url, picks, keys) => {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB", serviceWorkers: "block" }), page = await ctx.newPage(); page.setDefaultTimeout(6000);
+        await page.goto(url); if (keys) { await page.evaluate(k => k.forEach(([a, b]) => localStorage.setItem(a, b)), keys); await page.reload(); } await page.waitForFunction(() => window.PlantJammer);
+        if (picks.length) await page.evaluate(p => p.forEach(PlantJammer.pick), picks); return { ctx, page };
+      };
+      const both = async (page, n) => {
+        await page.waitForFunction(() => document.querySelector("#intro .intro-cols svg")); const drawn = await page.locator("#intro .intro-cols svg").count();
+        for (const [to, text] of [["de", "Willkommen zum"], ["en", "Welcome to"], ["de", "Willkommen zum"]]) {
+          await page.click(`#intro-lang [lang=${to}]`); await page.waitForFunction(l => document.documentElement.lang === l && window.PlantJammer, to); await page.waitForTimeout(700);
+          assert.ok(await page.locator("#intro-t").isVisible(), `gone after ${to}`); assert.ok((await page.locator("#intro-t").innerText()).startsWith(text)); assert.equal(await page.locator("#intro .intro-cols svg").count(), drawn); assert.ok(await page.locator("#intro-hint").isHidden());
+          assert.equal(await page.evaluate(() => PlantJammer.state().picks.length), n);
+        }
+        await page.click("#intro-all"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await page.reload(); await page.waitForFunction(() => window.PlantJammer); await page.waitForTimeout(200); assert.ok(await page.locator("#intro-t").isHidden(), "the welcome came back by itself");
+      };
+      const seen = [["plantjammer-intro", "1"], ["plantjammer-yours", "1"]];
+      { const { ctx, page } = await opened(a.url, []); await both(page, 0); await ctx.close(); }
+      for (const picks of [[], ["tomato"], ["tomato", "basil"]]) { const { ctx, page } = await opened(a.url, picks, seen); await page.click("#again"); await both(page, picks.length); await ctx.close(); }
+      list = []; const { ctx, page } = await opened(b.url, [], [["plantjammer-yours", "1"]]); await both(page, 0); await ctx.close();
+    });
     if (name === "chromium") await run("offline after one visit, sign-in and api left alone", async () => {
       const ctx = await browser.newContext(), page = await ctx.newPage(); await page.goto(a.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true);
       await page.reload(); await page.waitForFunction(() => window.PlantJammer); await ctx.close();
