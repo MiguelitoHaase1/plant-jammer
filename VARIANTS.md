@@ -16,7 +16,8 @@ buildApp({ out: "dist", variant: { name: "My Jammer", css: ":root{--mint:#FFD166
 | `css` | Goes last, so it wins. Colours are variables: `--mint --pale --deep --teal --ink --soft`, columns `--c0` to `--c3` |
 | `js` | A module script that runs after the app. It uses `window.PlantJammer`, below |
 | `patches` | `[{ find, replace, why }]` on the page's text, for what no hook reaches. Each must match exactly once, or the build stops |
-| `feedback` | `{ url, login }`: turns on the "Change this app" button. Your server answers at `url`; the calls are listed at the top of `feedback.js` |
+| `welcome` | `{ title, text, wishes }`: the words of the welcome that comes with the button, plain text. `wishes`: one to three things to ask for. They fill the box when tapped |
+| `feedback` | `{ url, login }`: turns on the "Change this app" button and the welcome that introduces it. Your server answers at `url`; the calls are listed at the top of `feedback.js` |
 
 ## Ingredients
 
@@ -49,6 +50,18 @@ data: {
 
 A slot or alter that throws is logged and skipped. The app goes on. Don't write into the app's own elements: most are redrawn at every tap.
 A variant's page may only run its own scripts and only reach its own address.
+
+## An extension: a layer between the core and a variant
+
+`buildApp({ out, variant, extension })`. It holds extras that many people want, each behind a switch the user finds in the welcome and in the "Change this app" panel.
+
+```js
+extension: { css: ".wine{…}", extras: [{ id: "wine", name: "Wine pairing", about: "A wine for every recipe.", icon: '<path d="…"/>', on: true, js: 'PlantJammer.slot("recipe-steps", s => …)' }] }
+```
+
+- `on`: how it starts, until someone touches the switch. `icon`: shapes in 24 by 24, drawn with lines.
+- `js` gets its own `PlantJammer`, the same as above, that only speaks while the switch is on. So an extra needs no code for being off.
+- No patches and no ingredients: an extension only uses hooks, so it can't get in the way of the variant on top of it.
 
 ## Checks
 

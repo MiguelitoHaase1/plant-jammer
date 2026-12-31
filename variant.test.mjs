@@ -5,9 +5,9 @@ import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import vm from "node:vm";
-import { buildApp, buildPage, loadRules, readChanges } from "./index.mjs";
+import { buildApp, buildPage, loadRules, readChanges, readExtension, readWelcome } from "./index.mjs";
 import { ruleChecks } from "./checks.mjs";
-import { SAMPLE } from "./sample-variant.mjs";
+import { EXTENSION, SAMPLE } from "./sample-variant.mjs";
 const make = variant => { const out = mkdtempSync(join(tmpdir(), "pj-")); buildApp({ out, variant, build: "b1" }); return f => readFileSync(join(out, f), "utf8"); };
 
 test("the core alone keeps its rules", () => ruleChecks(null));
@@ -56,3 +56,12 @@ test("offline: the saved app. Signed out: what the server says, and the saved co
   for (const path of ["/login", "/api/changes", "/change.html"]) assert.equal(worker(200, { path }).got, undefined, path);
 });
 test("everything the package needs is in it", () => { const files = JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")).files; for (const f of ["feedback.js", "page.html", "pwa", "VARIANTS.md"]) assert.ok(files.includes(f) && existsSync(new URL(f, import.meta.url)), f); });
+test("the welcome takes plain words, and wrong ones stop the build", () => {
+  assert.deepEqual(readWelcome(), {}); const html = make({ ...SAMPLE, welcome: { title: "</script><b>Hi", wishes: ["One"] } })("index.html"); assert.ok(!html.includes("</script><b>Hi") && html.includes('"wishes":["One"]'));
+  for (const w of [{ titel: "x" }, { title: "x".repeat(81) }, { wishes: [] }, { wishes: ["a", "b", "c", "d"] }, { wishes: "a" }, { text: 3 }]) assert.throws(() => readWelcome(w), /welcome/, JSON.stringify(w));
+});
+test("an extension: an extra that is off or wrong is told apart, and only hooks and style get in", () => {
+  const html = buildPage(SAMPLE, EXTENSION); assert.match(html, /id="extra-one"/); assert.ok(html.indexOf("extension-css") < html.indexOf("variant-css"), "the variant's style wins"); assert.ok(html.indexOf('id="extra-two"') < html.indexOf('id="variant-js"'));
+  assert.ok(!buildPage(SAMPLE).includes("PlantJammerExtras = ")); const [one] = EXTENSION.extras;
+  for (const x of [{ patches: [] }, { extras: [one, one] }, { extras: [{ ...one, on: undefined }] }, { extras: [{ ...one, id: 'a"b' }] }, { extras: [{ ...one, js: "" }] }]) assert.throws(() => readExtension(x), /ext/);
+});

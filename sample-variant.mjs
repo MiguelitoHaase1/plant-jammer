@@ -16,3 +16,6 @@ alter("order", rows => rows);
 onDraw(s => store.set("last", s.page));`,
   patches: [{ find: "It all runs on your phone.", replace: "It runs on your phone.", why: "shorter footer" }],
 };
+/** A small extension: two extras, each behind its own switch. */
+const extra = (id, on) => ({ id, name: "Extra " + id, about: "Says so at the bottom.", icon: '<circle cx="12" cy="12" r="8"/>', on, js: `PlantJammer.slot("pick-bottom", () => PlantJammer.el("span", { textContent: "Extra ${id}" }));` });
+export const EXTENSION = { css: ".extra-sample{color:red}", extras: [extra("one", true), extra("two", false)] };

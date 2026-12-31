@@ -46,6 +46,26 @@ export function readChanges({ add = [], change = {}, remove = [] } = {}) {
 }
 
 const source = f => read(f).replace(/^import .*\n/gm, "").replace(/^export /gm, "");
+/** The words of a personal version's welcome. All optional, all plain text. */
+export function readWelcome(w = {}) {
+  const wrong = Object.keys(w).filter(k => !["title", "text", "wishes"].includes(k)), text = (v, n) => v === undefined || typeof v === "string" && v.trim() && v.length <= n;
+  if (wrong.length) throw new Error(`welcome has no field "${wrong}"`);
+  if (!text(w.title, 80) || !text(w.text, 200)) throw new Error("welcome: title takes up to 80 letters, text up to 200");
+  if (w.wishes !== undefined && !(Array.isArray(w.wishes) && w.wishes.length >= 1 && w.wishes.length <= 3 && w.wishes.every(x => text(x, 60) && x))) throw new Error("welcome: wishes is a list of one to three, each up to 60 letters");
+  return w;
+}
+
+/** An extension: extras that many people want, each behind a switch. It only gets hooks and style, no patches, so it can't get in the way of a variant on top of it. */
+export function readExtension(x) {
+  if (!x) return { css: "", extras: [] };
+  const wrong = Object.keys(x).filter(k => !["css", "extras"].includes(k)), ids = new Set(), text = (v, n) => typeof v === "string" && v.trim() && v.length <= n; if (wrong.length) throw new Error(`an extension has no field "${wrong}"`);
+  for (const e of x.extras ?? []) {
+    if (!/^[a-z][a-z0-9-]{1,29}$/.test(e.id ?? "") || ids.has(e.id)) throw new Error(`extra "${e.id}" needs an id of its own, small letters and numbers`); ids.add(e.id);
+    if (!text(e.name, 30) || !text(e.about, 90) || !text(e.icon, 2000) || !text(e.js, 1e5) || typeof e.on !== "boolean") throw new Error(`extra "${e.id}" needs name, about, icon, js, and on: true or false`);
+  }
+  return { css: x.css ?? "", extras: x.extras ?? [] };
+}
+
 const safeJson = x => JSON.stringify(x).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
 const parts = changes => ({
   data: `const changes = ${safeJson(changes)};\n` + source("data.mjs").replace("const items =", "const own =") + source("more.mjs") + source("all.mjs"),
@@ -62,13 +82,22 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 const once = (html, from, to, what = from) => { const n = html.split(from).length - 1; if (n !== 1) throw new Error(`${what}: expected once in the page, found ${n} times`); return html.replace(from, () => to); };
 const script = js => js.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
+// Which extras are on, kept on this phone. An extra nobody touched follows the extension.
+const EXTRAS = `list => { const K = "plantjammer-extras"; let mine = {}; try { mine = JSON.parse(localStorage.getItem(K)) ?? {}; } catch {}
+  window.PlantJammerExtras = Object.freeze({ list, on: id => mine[id] ?? list.find(x => x.id === id)?.on ?? false, set: (id, on) => { mine[id] = !!on; try { localStorage.setItem(K, JSON.stringify(mine)); } catch {} window.PlantJammer?.redraw(); } }); }`;
 /** The page as one file. */
-export function buildPage(variant) {
+export function buildPage(variant, extension) {
   const { data, engine } = parts(readChanges(variant?.data));
   let html = once(once(read("page.html"), "/*DATA*/", data), "/*ENGINE*/", engine);
+  const more = readExtension(extension);
   // Patches are for what no hook reaches. Each must match exactly once, so a core update that moves the ground stops the build instead of losing the change.
   (variant?.patches ?? []).forEach((p, i) => { if (!p?.find || typeof p.replace !== "string" || !p.why) throw new Error(`patch ${i + 1} needs find, replace and why`); html = once(html, p.find, p.replace, `patch ${i + 1} (${p.why})`); });
   if (variant?.name) { html = once(html, "<title>Plant Jammer</title>", `<title>${esc(variant.name)}</title>`, "title"); html = once(html, ">Plant Jammer</h1>", `>${esc(variant.name)}</h1>`, "h1"); }
+  if (more.extras.length) {
+    const list = more.extras.map(({ id, on }) => ({ id, on }));
+    html = once(html, "</head>", `<style id="extension-css">\n${more.css.replace(/<\/(style)/gi, "<\\/$1")}\n</style><script id="extras">(${EXTRAS})(${safeJson(list)})</script></head>`, "end of head");
+    html = once(html, "</body>", more.extras.map(e => `<script type="module" id="extra-${e.id}">((PlantJammer) => {\n${script(e.js)}\n})(PlantJammer.extra("${e.id}"))</script>`).join("\n") + "</body>", "end of body");
+  }
   if (variant?.css) html = once(html, "</head>", `<style id="variant-css">\n${variant.css.replace(/<\/(style)/gi, "<\\/$1")}\n</style></head>`, "end of head");
   if (variant?.js) html = once(html, "</body>", `<script type="module" id="variant-js">\n${script(variant.js)}\n</script></body>`, "end of body");
   return html;
@@ -100,15 +129,15 @@ function withPolicy(html) {
 
 /**
  * The installable app, static files only, in `out` (emptied first).
- * variant: see VARIANTS.md. count: count opens on Vercel (never with a variant). build: a name for this build, shown to the feedback panel.
+ * variant: see VARIANTS.md. extension: a layer between the core and the variant, see VARIANTS.md. count: count opens on Vercel (never with a variant). build: a name for this build, shown to the feedback panel.
  */
-export function buildApp({ out, variant = null, count = false, build = version }) {
+export function buildApp({ out, variant = null, extension = null, count = false, build = version }) {
   if (!out) throw new Error("out: where should the app go?");
   const to = f => join(out, f), feedback = variant?.feedback;
-  const panel = ({ url, login, open = false }) => `<script id="feedback">(${script(read("feedback.js").replace(/^\/\/.*\n/gm, "").trim().replace(/;$/, ""))})(${safeJson({ url, login, open, build })})</script>`;
+  const said = readWelcome(variant?.welcome), panel = ({ url, login, open = false }) => `<script id="feedback">(${script(read("feedback.js").replace(/^\/\/.*\n/gm, "").trim().replace(/;$/, ""))})(${safeJson({ url, login, open, build, welcome: said, extras: open ? [] : readExtension(extension).extras.map(({ id, name, about, icon }) => ({ id, name, about, icon })) })})</script>`;
   rmSync(out, { recursive: true, force: true });
   for (const d of ["", "fonts", "icons"]) mkdirSync(to(d), { recursive: true });
-  let html = buildPage(variant);
+  let html = buildPage(variant, extension);
   const fonts = html.match(/<link rel="stylesheet"[^>]*fonts\.googleapis[^>]*>/); if (!fonts) throw new Error("the font link is gone from the page");
   const name = variant?.name ?? "Plant Jammer", short = variant?.short ?? name, color = variant?.color ?? "#45DFB1";
   if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error("color must look like #45DFB1");
@@ -123,11 +152,13 @@ export function buildApp({ out, variant = null, count = false, build = version }
   if (feedback) {
     if (!/^\/[a-z0-9/_-]+$/.test(feedback.url ?? "") || !/^\/[a-z0-9/_-]+$/.test(feedback.login ?? "")) throw new Error("feedback needs url and login, both paths on this address");
     html = once(html, "</body>", `${panel(feedback)}</body>`, "end of body");
+    // The first visit starts green, not with a glimpse of the app before the welcome. If the panel never comes, the green goes by itself.
+    html = once(html, "</head>", `<style>html.yours::before{content:"";position:fixed;inset:0;z-index:59;background:#0B5A49;animation:yours 0s 3s forwards}@keyframes yours{to{visibility:hidden}}</style><script>try{localStorage.getItem("plantjammer-yours")||document.documentElement.classList.add("yours")}catch{}</script></head>`, "end of head");
   }
   if (variant) html = withPolicy(html);
   writeFileSync(to("index.html"), html);
   // The same panel on a page of its own, with nothing of the variant in it. It still works when a change broke the app.
-  if (feedback) writeFileSync(to("change.html"), withPolicy(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Change this app</title></head><body>${panel({ ...feedback, open: true })}</body></html>`));
+  if (feedback) writeFileSync(to("change.html"), withPolicy(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Change this app</title><style>${face("Fraunces", "fraunces", 600)}${face("Work Sans", "work-sans", "400 600")}</style></head><body>${panel({ ...feedback, open: true })}</body></html>`));
   for (const [dir, sub] of [["pwa/fonts/", "fonts"], ["pwa/icons/", "icons"]]) for (const f of readdirSync(at(dir)).filter(f => /\.(woff2|png|txt)$/.test(f))) copyFileSync(at(dir + f), to(`${sub}/${f}`));
   writeFileSync(to("manifest.webmanifest"), JSON.stringify({ id: "./", name, short_name: short, description: "Pick what you have, fine-tune the flavour, get a recipe.", start_url: "./", scope: "./", display: "standalone", background_color: color, theme_color: color,
     icons: [192, 512].flatMap(s => ["any", "maskable"].map(purpose => ({ src: `icons/${s}.png`, sizes: `${s}x${s}`, type: "image/png", purpose }))) }, null, 1));

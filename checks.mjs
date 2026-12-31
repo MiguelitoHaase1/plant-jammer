@@ -6,9 +6,9 @@ import { extname, join, normalize } from "node:path";
 import { buildPage, loadRules } from "./index.mjs";
 
 /** The rules hold with this variant's ingredients in them. Throws at the first thing that is wrong. No browser needed. */
-export function ruleChecks(variant) {
+export function ruleChecks(variant, extension) {
   const R = loadRules(variant), { all, cols, icons, part, DISHES, CUISINES } = R, ids = new Set(all.map(x => x.id)), at = new Map(all.map((x, i) => [x, i]));
-  buildPage(variant);
+  buildPage(variant, extension);
   assert.equal(ids.size, all.length, "two ingredients share an id");
   for (const x of all) {
     assert.ok([0, 1, 2, 3].includes(cols[x.id]), `${x.id} has no column`); assert.ok(icons[x.id], `${x.id} has no icon`); assert.ok(part[x.id], `${x.id} has no part`);
@@ -76,6 +76,10 @@ export async function journey(browser, url, { feedback = false, checks = "", sho
   };
   try {
     await step("it opens, with the welcome", async () => { await page.goto(url); await page.waitForFunction(() => window.PlantJammer && document.querySelector("#list")?.children.length > 19); });
+    if (feedback) await step("the personal welcome, first and once", async () => {
+      await page.waitForFunction(() => document.documentElement.classList.contains("yours") && document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id === "change-this-app"); if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: join(shots, "welcome.png") }); }
+      await page.keyboard.press("Escape"); await page.waitForFunction(() => !document.documentElement.classList.contains("yours"));
+    });
     await step("the pick page", async () => { await page.evaluate(() => document.documentElement.classList.contains("intro") && document.getElementById("intro-skip").click()); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await sound("pick"); });
     await step("three taps bring the arrow", async () => {
       for (let n = 1; n <= 3; n++) {
@@ -99,7 +103,7 @@ export async function journey(browser, url, { feedback = false, checks = "", sho
       for (const name of names) await step(name, async () => {
         const { ctx, page } = await fresh();
         try {
-          await page.addInitScript(() => localStorage.setItem("plantjammer-intro", "2")); await page.goto(url); await page.waitForFunction(() => window.PlantJammer);
+          await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(url); await page.waitForFunction(() => window.PlantJammer);
           await page.evaluate(`(async () => { const all = ${checks}; const wait = async (fn, what = "it") => { for (let i = 0; i < 60; i++) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 50)); } throw new Error("waited 3 seconds for " + what); };
             const ok = (v, what) => { if (!v) throw new Error(what || "not true"); }; await all[${JSON.stringify(name)}]({ app: window.PlantJammer, wait, ok, $: s => document.querySelector(s), $$: s => [...document.querySelectorAll(s)] }); })()`);
         } finally { await ctx.close(); }

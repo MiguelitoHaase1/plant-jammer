@@ -307,7 +307,7 @@ function fillSlots() {
   hears.forEach(fn => safely("onDraw", () => fn(s)));
 }
 const known = (id, from = all) => { const i = from.findIndex(x => x.id === id); if (i < 0) throw new Error("no ingredient with id " + id); return i; };
-window.PlantJammer = Object.freeze({
+const hookApi = {
   slot(name, fn) { if (!places[name]) throw new Error(`no slot "${name}". There are: ${Object.keys(places).join(", ")}`); fills.set(name, [...(fills.get(name) ?? []), fn]); redraw(); },
   alter(kind, fn) { if (!alters[kind]) throw new Error(`can't alter "${kind}", only: ${Object.keys(alters).join(", ")}`); alters[kind].push(fn); redraw(); },
   onDraw(fn) { hears.push(fn); redraw(); },
@@ -316,7 +316,10 @@ window.PlantJammer = Object.freeze({
   pick: id => { const i = known(id); if (!stack.includes(i)) { add(i); draw(); } }, drop: id => { const i = known(id); stack = stack.filter(s => s !== i); draw(); },
   clear: () => { stack = []; draw(); }, open: to => open(to === "pick" ? "" : to),
   store: Object.freeze({ get: (k, or = null) => { try { return JSON.parse(localStorage.getItem("plantjammer-variant-" + k)) ?? or; } catch { return or; } }, set: (k, v) => { try { localStorage.setItem("plantjammer-variant-" + k, JSON.stringify(v)); return true; } catch { return false; } } }),
-});
+};
+// What one extra of an extension gets: the same, but it only speaks while its switch is on.
+const extraApi = id => { const on = () => !!window.PlantJammerExtras?.on(id); return Object.freeze({ ...hookApi, slot: (name, fn) => hookApi.slot(name, s => on() ? fn(s) : null), alter: (kind, fn) => hookApi.alter(kind, (v, s) => on() ? fn(v, s) : v), onDraw: fn => hookApi.onDraw(s => { if (on()) fn(s); }) }); };
+window.PlantJammer = Object.freeze({ ...hookApi, extra: extraApi });
 /* ==== /HOOKS ==== */
 const options = (id, any, from) => { $(id).append(new Option(any, "")); for (const [k, v] of Object.entries(from)) $(id).append(new Option(v.name, k)); };
 options("cuisine", "Cuisine", CUISINES); options("dish", "Dish", DISHES);

@@ -1,33 +1,113 @@
-// The "Change this app" button of a variant. Off in the core itself. It sends what someone types to `url` on the same address and shows
-// what became of it. It lives in a closed shadow root, so a variant's own style can't hide or bend it.
-//   GET url → { changes: [{ id, kind, text, status, note, undoable }] } · POST url { request, text, about } or { request, undo: id } · 401: go to `login`
-(function ({ url, login, open: alone }) {
-  const host = document.createElement("div"), root = host.attachShadow({ mode: "closed" });
+// The "Change this app" button of a variant, and the welcome that introduces it. Off in the core itself. It sends what someone types to `url`
+// on the same address and shows what became of it. It lives in a closed shadow root, so a variant's own style can't hide or bend it.
+//   GET url → { changes: [{ id, kind, text, status, note, undoable }] }, newest first · POST url { request, text, about } or { request, undo: id } · 401: go to `login`
+// extras: what an extension adds, each with a switch here and in the welcome. window.PlantJammerExtras keeps what is on.
+// The lemon comes from the page's own --lemon. Everything that moves stands still when the phone asks for less motion.
+(function ({ url, login, build, welcome = {}, extras = [], open: alone }) {
+  const host = document.createElement("div"), root = host.attachShadow({ mode: "closed" }), html = document.documentElement;
   host.id = "change-this-app"; host.style.cssText = "all:initial;display:block!important;visibility:visible!important;opacity:1!important";
+  const PENCIL = `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg>`;
   root.innerHTML = `<style>
-*{box-sizing:border-box;margin:0;font:16px/1.4 "Work Sans",-apple-system,sans-serif;color:#17211F}[hidden]{display:none!important}
+*{box-sizing:border-box;margin:0;font:16px/1.4 "Work Sans",-apple-system,sans-serif;color:#17211F;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
 button{border:0;background:none;cursor:pointer;min-height:44px}:focus-visible{outline:3px solid #0B5A49;outline-offset:2px}
-.open{position:fixed;left:max(18px,calc(50vw - 302px));bottom:32px;z-index:6;width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 16px #06392e55,inset 0 0 0 2px #0B5A49;display:grid;place-items:center}
-.open svg{width:26px;height:26px;stroke:#0B5A49}.open i{position:absolute;right:-2px;top:-2px;width:18px;height:18px;border-radius:50%;background:#D9620B;border:3px solid #fff}.open i.ready{background:#0F7F6B}
+.pen{width:56px;height:56px;border-radius:50%;background:#fff;box-shadow:0 4px 16px #06392e55,inset 0 0 0 2px #0B5A49;display:grid;place-items:center}.pen svg{width:26px;height:26px;stroke:#0B5A49}
+.open{position:fixed;left:max(18px,calc(50vw - 302px));bottom:32px;z-index:6;transition:transform .15s}.open:active{transform:scale(.86) rotate(-12deg)}
+.open i{position:absolute;right:-2px;top:-2px;width:18px;height:18px;border-radius:50%;background:#D9620B;border:3px solid #fff}.open i.ready{background:#0F7F6B}
+.open.busy::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid #45DFB1;border-right-color:transparent}
+.open.ready{background:#FFF3C4 var(--lemon) center/92% no-repeat}.open.ready svg{opacity:0}
+.tip{position:fixed;left:max(84px,calc(50vw - 236px));right:84px;bottom:32px;min-height:56px;z-index:6;display:flex;align-items:center;justify-content:center;max-width:270px;padding:8px 18px;border-radius:28px;background:#0B5A49;color:#fff;font-weight:600;line-height:1.25;text-align:left;box-shadow:0 4px 16px #06392e55}
 .back{position:fixed;inset:0;z-index:60;background:#06392e80;display:flex;align-items:flex-end;justify-content:center}.alone-back{background:#CFF5E8;align-items:flex-start}
-.sheet{width:100%;max-width:640px;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom))}.alone-back .sheet{max-height:none;min-height:100dvh;border-radius:0}
-.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.x{width:44px;font-size:26px;color:#5B6664;margin-right:-10px}.alone-back .x{display:none}
-p{margin-top:6px;color:#5B6664}textarea{display:block;width:100%;min-height:112px;margin-top:14px;padding:12px 14px;border:2px solid #B9C6C2;border-radius:14px;resize:vertical;background:#fff}
-textarea:focus{outline:0;border-color:#0B5A49}.send{width:100%;min-height:52px;margin-top:12px;border-radius:26px;background:#0B5A49;color:#fff;font-size:17px;font-weight:600}.send:disabled{opacity:.45}
-.say{min-height:22px;color:#A3243A}.new{width:100%;margin-top:12px;border-radius:26px;min-height:52px;background:#45DFB1;font-weight:600;color:#06392E}
-ul{list-style:none;padding:0;margin-top:18px}li{border-top:1px solid #DDE3E1;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
+.pack{position:relative;width:100%;max-width:640px;max-height:100%;padding-top:84px;display:flex;flex-direction:column}.alone-back .pack{padding-top:0;max-height:none}
+.lem{display:block;aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;position:relative}
+.pack>.lem{position:absolute;top:0;left:16px;width:124px;pointer-events:none}.alone-back .pack>.lem{display:none}
+.lem s{position:absolute;left:88%;top:36%;font-size:24px;line-height:1;font-weight:600;color:#fff;text-decoration:none;opacity:0}
+.sheet{position:relative;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom))}.alone-back .sheet{min-height:100dvh;border-radius:0}
+.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.sheet h2{font:600 28px/1.1 "Fraunces",Georgia,serif}.x{width:44px;font-size:26px;color:#5B6664;margin-right:-10px}.alone-back .x{display:none}
+p{margin-top:6px;color:#5B6664}textarea{display:block;width:100%;min-height:104px;margin-top:14px;padding:12px 14px;border:2px solid #B9C6C2;border-radius:14px;resize:vertical;background:#fff;transition:border-color .2s,box-shadow .2s}
+textarea::placeholder{color:#5B6664}textarea:focus{outline:0;border-color:#0B5A49;box-shadow:0 0 0 4px #45DFB155}
+.send{width:100%;min-height:54px;margin-top:12px;border-radius:27px;background:#0B5A49;color:#fff;font-size:17px;font-weight:600;transition:transform .15s,opacity .2s}.send:active{transform:scale(.97)}.send:disabled{opacity:.45}
+.say{min-height:22px;color:#A3243A}.new{width:100%;margin-bottom:6px;border-radius:27px;min-height:56px;background:#45DFB1;font-size:17px;font-weight:600;color:#06392E}
+.stage{margin:12px 0 2px;padding:14px 12px 12px;border-radius:16px;background:#E4F9F1}.stage ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.stage li{border:0;padding:0;display:block;text-align:center;font-size:14px;color:#4A5553;position:relative}.stage li::before{content:"";display:block;width:16px;height:16px;margin:4px auto 8px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #7FA99B;position:relative;z-index:1}
+.stage li+li::after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#A9CFC1}
+.stage .did::before{background:#0F7F6B;box-shadow:none}.stage .did+li::after{background:#0F7F6B}.stage .now{font-weight:600;color:#06392E}.stage .now::before{background:#F7C948;box-shadow:0 0 0 3px #0B5A49}
+.stage p{font-size:15px;text-align:center;margin-top:8px;color:#3C4846}
+ul{list-style:none;padding:0;margin-top:14px}ul li{border-top:1px solid #DDE3E1;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
 li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#5B6664;overflow-wrap:anywhere}
-li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A3243A}.undo{color:#0B5A49;font-weight:600;padding:0 6px}
-@media(prefers-reduced-motion:no-preference){.sheet{animation:up .25s cubic-bezier(.2,.8,.2,1)}@keyframes up{from{transform:translateY(30px);opacity:0}}}</style>
-<button class="open" aria-label="Change this app"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14 7l3 3"/></svg><i hidden></i></button>
-<div class="back" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t"><div class="head"><h2 id="t">Change this app</h2><button class="x" aria-label="Close">×</button></div>
-<p>Say what you want. Claude builds it, tests it and puts it live.</p><textarea maxlength="2000" aria-label="What should change?" placeholder="Like: add a wine tip to every recipe"></textarea>
-<button class="send" disabled>Change it</button><p class="say" role="status"></p><button class="new" hidden>Your new version is ready. Reload</button><ul></ul></div></div>`;
-  const $ = s => root.querySelector(s), busy = c => ["queued", "working", "testing"].includes(c.status), store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
+li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
+.hi{position:fixed;inset:0;z-index:62;overflow-y:auto;overscroll-behavior:contain;background:#0B5A49;outline:0;text-align:center;display:flex;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom))}.hi :focus-visible{outline-color:#fff}
+.hi>div{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}.hi .lem{width:min(210px,23vh)}
+.hi h2{font:600 clamp(31px,5vh,40px)/1.06 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin-top:10px;color:#fff;text-wrap:balance}.hi h2 em{font:italic 500 1em/1.06 "Fraunces",Georgia,serif;color:#45DFB1}
+.hi p{color:#E9FBF4;font-size:17px;margin-top:10px;text-wrap:balance}
+.meet{display:flex;align-items:center;gap:14px;text-align:left;margin-top:clamp(14px,2.6vh,24px)}.meet .pen{flex:none;box-shadow:0 0 0 5px #45DFB155}.meet p{margin:0;text-wrap:pretty}
+.extras{width:100%;display:grid;gap:8px;margin-top:14px}.extra{width:100%;display:grid;grid-template-columns:34px 1fr 50px;gap:0 12px;align-items:center;min-height:68px;padding:10px 14px;border-radius:16px;background:#fff;text-align:left}.sheet .extra{background:#E4F9F1}
+.extra svg{width:32px;height:32px;stroke:#B8327A;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.extra b{display:block;font-weight:600}.extra small{display:block;font-size:14px;line-height:1.3;color:#4A5553}
+.extra u{width:50px;height:30px;border-radius:15px;background:#8A9995;position:relative;transition:background .2s;text-decoration:none}.extra u::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .28s cubic-bezier(.3,1.7,.5,1)}
+.extra[aria-checked=true] u{background:#0F7F6B}.extra[aria-checked=true] u::after{transform:translateX(20px)}.sheet h3{font-weight:600;margin-top:16px}.sheet h3+.extras{margin-top:8px}
+.wish{width:100%;display:grid;gap:8px;margin-top:clamp(12px,2.2vh,20px)}.wish button{width:100%;min-height:48px;padding:8px 16px;border-radius:16px 16px 16px 4px;background:#fff;text-align:left;font-weight:500;line-height:1.25;transition:transform .15s}.wish button:active{transform:scale(.96)}
+.hi .small{font-size:15px}.first{width:100%;min-height:54px;margin-top:clamp(12px,2.4vh,22px);border-radius:27px;background:#45DFB1;color:#06392E;font-size:17px;font-weight:600}.cook{color:#fff;margin-top:4px;padding:0 16px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.yay{position:fixed;z-index:64;left:50%;bottom:24px;translate:-50% 0;width:min(440px,100% - 24px);padding:56px 20px 18px;border-radius:24px;background:#0B5A49;color:#fff;text-align:center;box-shadow:0 14px 44px #06392e88}
+.yay .lem{position:absolute;left:50%;top:-92px;width:180px;margin-left:-90px}.yay h2{font:600 30px/1.1 "Fraunces",Georgia,serif;color:#fff}.yay p{color:#E9FBF4;overflow-wrap:anywhere}.yay button{min-height:48px;margin-top:12px;padding:0 28px;border-radius:24px;background:#45DFB1;color:#06392E;font-weight:600}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:none}
+.note{position:fixed;z-index:66;padding:8px 14px;border-radius:12px;background:#FFF3C4;box-shadow:0 6px 18px #06392e55;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.sheet{animation:up .42s cubic-bezier(.2,1.25,.4,1)}@keyframes up{from{transform:translateY(60px);opacity:0}}
+.pack>.lem{animation:peek .55s .12s cubic-bezier(.2,1.5,.4,1) backwards}@keyframes peek{from{transform:translateY(90px) rotate(-14deg)}}
+.lem.play s{animation:toot 1.8s ease-out infinite}.lem.play s+s{animation-delay:.6s}.lem.play s+s+s{animation-delay:1.2s}@keyframes toot{0%{opacity:0;transform:translate(0,6px) scale(.5)}20%{opacity:1}100%{opacity:0;transform:translate(46px,-54px) rotate(18deg) scale(1.15)}}
+.open.busy::before{animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
+.open.ready,.open.hop{animation:hop 1.9s ease-in-out infinite}.open.hop{animation-iteration-count:2}@keyframes hop{0%,44%,100%{transform:none}10%{transform:scale(1.12,.86)}24%{transform:translateY(-20px) rotate(-9deg)}36%{transform:scale(1.1,.9)}}
+.stage .now::before{animation:beat 1s ease-in-out infinite alternate}@keyframes beat{to{transform:scale(1.3)}}
+.hi>div>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}.hi>div>:nth-child(2){animation-delay:.08s}.hi>div>:nth-child(3){animation-delay:.16s}.hi>div>:nth-child(4){animation-delay:.5s}.hi>div>:nth-child(5){animation-delay:.7s}.hi>div>:nth-child(n+6){animation-delay:.9s}.hi>div>[data-step="2"]{animation-delay:.08s}.hi>div>.meet~[data-step="2"]{animation-delay:.2s}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.hi .lem{animation:bob 3.2s ease-in-out infinite alternate}@keyframes bob{from{transform:translateY(2px) rotate(-2.5deg)}to{transform:translateY(-3px) rotate(2deg)}}
+.meet .pen{animation:ring 1.8s 1.2s ease-out infinite}@keyframes ring{from{box-shadow:0 0 0 0 #45DFB1}to{box-shadow:0 0 0 20px #45DFB100}}
+.hi.bye{transition:transform .44s cubic-bezier(.6,0,.2,1);transform:translateY(-104%)}.yay{animation:land .6s cubic-bezier(.2,1.4,.4,1)}@keyframes land{from{transform:translateY(160%)}}.tip{animation:rise .35s cubic-bezier(.2,.8,.2,1)}}</style>
+<button class="open pen" aria-label="Change this app">${PENCIL}<i hidden></i></button><button class="tip" hidden></button>
+<div class="back" hidden><div class="pack"><span class="lem" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="t"><div class="head"><h2 id="t">What should change?</h2><button class="x" aria-label="Close">×</button></div>
+<button class="new" hidden>Your new version is ready. Show me</button>
+<div class="stage" role="status" hidden><ol><li>Got it</li><li>Building</li><li>Testing</li><li>Live</li></ol><p></p></div>
+<textarea maxlength="2000" aria-label="What should change?"></textarea>
+<button class="send" disabled>Make it happen</button><p class="say" role="status"></p><div class="mine" hidden><h3>Your extras</h3><div class="extras"></div></div><ul></ul></div></div></div>
+<div class="hi" role="dialog" aria-modal="true" aria-labelledby="hi-t" tabindex="-1" hidden><div><span class="lem" role="img" aria-label="A lemon in sunglasses, playing the trumpet"><s>♪</s><s>♫</s><s>♪</s></span>
+<h2 id="hi-t" data-step="1">Welcome to your <em>personal version</em> of Plant Jammer</h2><p class="text" data-step="1">This one is yours. If you want it different, just say so.</p>
+<p class="gift" data-step="1">And you get something right away. Keep these extras on, or switch them off.</p><div class="extras" data-step="1"></div><button class="first next" data-step="1">Next: make it yours</button>
+<h2 class="more" data-step="2">Want something else? <em>Just say so</em></h2>
+<div class="meet" data-step="2"><span class="pen">${PENCIL}</span><p>Tap the pencil and say what you want, in your own words. Try one:</p></div>
+<div class="wish" data-step="2"></div><p class="small" data-step="2">Claude builds it, tests it and puts it live, often in a minute or two. You can always undo it.</p>
+<button class="first go" data-step="2">Make my first change</button><button class="cook" data-step="2">Start cooking</button></div></div>
+<div class="yay" role="status" hidden><span class="lem play" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><h2></h2><p></p><button>Lovely</button></div>`;
+  const $ = s => root.querySelector(s), calm = matchMedia("(prefers-reduced-motion:reduce)"), busy = c => ["queued", "working", "testing"].includes(c.status), store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} } };
   const WORDS = { queued: "Waiting its turn", working: "Claude is building it", testing: "Testing it", live: "Live", failed: "Not changed", undone: "Undone" };
-  const DRAFT = "plantjammer-change-draft", watched = new Set();
-  let timer = 0, sending = false, request = "", from = null;
+  const STAGE = { queued: [0, "The lemon has your note. You can go on cooking."], working: [1, "Claude is building it. You can go on cooking."], testing: [2, "Tasting it before you get it."] };
+  const WISHES = welcome.wishes ?? ["Never show me mushrooms", "Write the steps so my kids can help", "Make it look like a summer evening"];
+  const DRAFT = "plantjammer-change-draft", WATCH = "plantjammer-watching", SEEN = "plantjammer-yours", FIRST = "plantjammer-cheered";
+  const before = new Set((() => { try { return JSON.parse(store.get(WATCH)) ?? []; } catch { return []; } })()), watched = new Set(before); // changes under way, also from an earlier visit
+  const keep = () => store.set(WATCH, watched.size ? JSON.stringify([...watched].slice(-20)) : null);
+  let timer = 0, sending = false, request = "", from = null, looked = false, tipFor = null, hint = 0;
   const say = (text, link) => { $(".say").textContent = text; if (link) { const a = document.createElement("a"); a.href = login; a.textContent = "Sign in"; $(".say").append(" ", a); } };
+
+  // Confetti in the colours of the four columns, with lemon slices and leaves in it. (x, y): where from. way: the middle of the spray, in radians.
+  function confetti(x, y, { n = 110, power = 15, way = -Math.PI / 2, wide = 1.1 } = {}) {
+    if (calm.matches) return;
+    const c = document.createElement("canvas"), g = c.getContext("2d"), d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, TAU = Math.PI * 2; if (!g) return;
+    c.width = W * d; c.height = H * d; g.scale(d, d); root.append(c);
+    const bits = Array.from({ length: n }, (_, i) => { const a = way + (Math.random() - .5) * 2 * wide, v = power * (.45 + Math.random() * .75); return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * TAU, vr: (Math.random() - .5) * .3, s: 5 + Math.random() * 6, f: Math.random() * TAU, kind: i % 6 === 0 ? "slice" : i % 6 === 1 ? "leaf" : "strip", hue: ["#45DFB1", "#F7C948", "#E0445C", "#B8327A", "#D9620B", "#0F8571"][i % 6] }; });
+    let last = performance.now(), life = 0;
+    requestAnimationFrame(function frame(now) {
+      const t = Math.min((now - last) / 16.7, 3); last = now; life += t; g.clearRect(0, 0, W, H); let left = 0;
+      for (const b of bits) {
+        const drag = .975 ** t; b.vx *= drag; b.vy = b.vy * drag + .3 * t; b.x += (b.vx + Math.sin(life / 14 + b.f) * .7) * t; b.y += b.vy * t; b.r += b.vr * t; if (b.y > H + 20) continue; left++;
+        g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.globalAlpha = Math.max(0, Math.min(1, (230 - life) / 40)); g.fillStyle = b.hue;
+        if (b.kind === "slice") { g.fillStyle = "#F7C948"; g.beginPath(); g.arc(0, 0, b.s, 0, TAU); g.fill(); g.fillStyle = "#FFF3C4"; g.beginPath(); g.arc(0, 0, b.s * .78, 0, TAU); g.fill(); g.strokeStyle = "#F7C948"; g.lineWidth = 1.4; g.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.moveTo(Math.cos(a) * b.s, Math.sin(a) * b.s); g.lineTo(-Math.cos(a) * b.s, -Math.sin(a) * b.s); } g.stroke(); }
+        else if (b.kind === "leaf") { g.fillStyle = "#0F8571"; g.beginPath(); g.moveTo(-b.s * 1.2, 0); g.quadraticCurveTo(0, -b.s, b.s * 1.2, 0); g.quadraticCurveTo(0, b.s, -b.s * 1.2, 0); g.fill(); }
+        else { g.scale(1, Math.cos(life / 7 + b.f)); g.fillRect(-b.s * .8, -b.s * .4, b.s * 1.6, b.s * .8); }
+        g.restore();
+      }
+      if (left && life < 230) requestAnimationFrame(frame); else c.remove();
+    });
+  }
+  const bell = lem => { const r = lem.getBoundingClientRect(); return [r.left + r.width * .93, r.top + r.height * .5]; }; // where the trumpet ends
+  const blow = (lem, o) => { confetti(...bell(lem), o); if (!calm.matches) lem.animate([{ scale: "1" }, { scale: "1.16 .9", offset: .25 }, { scale: ".94 1.1", offset: .55 }, { scale: "1" }], { duration: 420, easing: "ease-out" }); };
+  const middle = e => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
   async function call(body) {
     const res = await fetch(url, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : { cache: "no-store" });
     if (res.status === 401) throw Object.assign(new Error("You're signed out."), { out: true });
@@ -35,25 +115,55 @@ li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A324
     if (!res.ok || !data) throw new Error(data?.error ?? "That didn't get through. Try again.");
     return data;
   }
+  const tip = (text, id) => { if (tipFor === id) return; tipFor = id; $(".tip").textContent = text; $(".tip").hidden = !$(".back").hidden; };
+  // The change is in the page you are looking at: this is the moment to celebrate.
+  function reveal(c) {
+    const undo = c.kind === "undo", first = !undo && !store.get(FIRST), box = $(".yay"); if (!undo) store.set(FIRST, "1");
+    box.querySelector("h2").textContent = undo ? "Back to how it was" : first ? "Your first change is live!" : "It’s live!"; box.querySelector("p").textContent = undo ? c.text : c.note || c.text; box.hidden = false;
+    if (!undo) for (const wait of [350, 900]) setTimeout(() => { if (!box.hidden) blow(box.querySelector(".lem"), { n: 90, power: 19, way: -Math.PI / 2 + (wait > 500 ? .25 : -.3), wide: .9 }); }, wait);
+    setTimeout(() => { box.hidden = true; }, 12000);
+  }
   function show(changes) {
-    for (const c of changes) if (busy(c)) watched.add(c.id); else if (c.status === "live" && watched.has(c.id)) $(".new").hidden = false;
-    const active = changes.some(busy), ready = !$(".new").hidden;
-    $(".open i").hidden = !active && !ready; $(".open i").className = ready ? "ready" : "";
-    $(".open").setAttribute("aria-label", "Change this app" + (ready ? ", a new version is ready" : active ? ", a change is on its way" : ""));
+    const mine = changes.findIndex(c => c.id === build), done = []; let ready = null;
+    changes.forEach((c, i) => {
+      if (busy(c)) return watched.add(c.id); if (!watched.has(c.id)) return;
+      if (c.status !== "live") { watched.delete(c.id); if (c.status === "failed") tip("That one didn’t work. See why", c.id); return; }
+      // Live since before this page was loaded, and no sign that the page is older: it's in here.
+      if (mine >= 0 ? mine <= i : !looked && before.has(c.id)) { done.push(c); return; }
+      ready ??= c;
+    });
+    if (done.length && $(".hi").hidden && !alone) { done.forEach(c => watched.delete(c.id)); if (!ready) reveal(done[0]); } else if (alone) done.forEach(c => watched.delete(c.id));
+    looked = true; keep();
+    const now = changes.filter(busy).at(-1), pen = $(".open");
+    if (ready && $(".new").hidden) { if ($(".back").hidden) { tip("Your change is ready. Show me", ready.id); confetti(...middle(pen), { n: 40, power: 11, way: -1.1, wide: .8 }); } else blow($(".pack .lem"), { n: 80, way: -1, wide: .9 }); }
+    $(".new").hidden = !ready; $(".stage").hidden = !now || !!ready;
+    if (now) { const [at, text] = STAGE[now.status]; [...$(".stage ol").children].forEach((li, i) => { li.className = i < at ? "did" : i === at ? "now" : ""; }); if ($(".stage p").textContent !== text) $(".stage p").textContent = text; }
+    $(".pack .lem").classList.toggle("play", !!now); pen.classList.toggle("busy", !!now && !ready); pen.classList.toggle("ready", !!ready);
+    $(".open i").hidden = !now && !ready; $(".open i").className = ready ? "ready" : "";
+    pen.setAttribute("aria-label", "Change this app" + (ready ? ", a new version is ready" : now ? ", a change is on its way" : ""));
     $("ul").replaceChildren(...changes.map(c => {
-      const li = document.createElement("li"), what = document.createElement("b"), how = document.createElement("span");
+      const li = document.createElement("li"), what = document.createElement("b"), how = document.createElement("span"), act = (name, text, label, fn) => { const b = document.createElement("button"); b.className = name; b.textContent = text; b.setAttribute("aria-label", label + c.text); b.onclick = fn; li.append(b); };
       what.textContent = c.kind === "undo" ? "Undo: " + c.text : c.text; how.textContent = WORDS[c.status] + (c.note ? ". " + c.note : "");
       how.className = busy(c) ? "busy" : c.status; li.append(what);
-      if (c.undoable && !active) { const b = document.createElement("button"); b.className = "undo"; b.textContent = "Undo"; b.setAttribute("aria-label", "Undo: " + c.text); b.onclick = () => send({ undo: c.id }); li.append(b); }
+      if (c.undoable && !now) act("undo", "Undo", "Undo: ", () => send({ undo: c.id }));
+      else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { fill(c.text); $("textarea").focus(); });
       li.append(how); return li;
     }));
-    return active;
+    return !!now;
   }
   async function look() {
     clearTimeout(timer); let next = $(".back").hidden ? 0 : 15000;
     try { if (show((await call()).changes)) next = 4000; if ($(".say").dataset.net) { say(""); delete $(".say").dataset.net; } }
     catch (e) { if (!$(".back").hidden) { say(e.out ? e.message : navigator.onLine === false ? "You're offline. Changes need the internet." : e.message, e.out); $(".say").dataset.net = "1"; } if (e.out) next = 0; }
-    if (next && !document.hidden) timer = setTimeout(look, next);
+    clearTimeout(timer); if (next && !document.hidden) timer = setTimeout(look, next);
+  }
+  const fill = text => { $("textarea").value = text; $("textarea").dispatchEvent(new Event("input")); };
+  // His words fold up into a note and fly into the lemon, who plays them on.
+  function fly(text) {
+    const lem = $(".pack .lem"); if (calm.matches || alone || !lem.animate) return;
+    const a = $("textarea").getBoundingClientRect(), [x, y] = middle(lem), note = Object.assign(document.createElement("div"), { className: "note", textContent: text }); note.style.cssText = `left:${a.left + 14}px;top:${a.top + 14}px`; root.append(note);
+    const r = note.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2;
+    note.animate([{ transform: "none" }, { transform: `translate(${dx * .25 + 30}px,${dy * .5 - 40}px) rotate(7deg) scale(.9)`, offset: .45 }, { transform: `translate(${dx}px,${dy}px) rotate(-20deg) scale(.08)`, opacity: .6 }], { duration: 720, easing: "cubic-bezier(.5,0,.3,1)" }).finished.catch(() => {}).then(() => { note.remove(); blow(lem, { n: 46, power: 12, way: -.8, wide: .8 }); });
   }
   async function send(what) {
     if (sending) return; sending = true; $(".send").disabled = true; say("");
@@ -61,21 +171,62 @@ li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A324
     const s = window.PlantJammer?.state?.();
     try {
       await call({ request, ...what, ...(what.text ? { about: { page: s?.page ?? "", picks: (s?.picks ?? []).map(x => x.name).slice(0, 30), dish: s?.recipe?.title ?? "" } } : {}) });
-      from = null; if (what.text) { $("textarea").value = ""; store.set(DRAFT, null); }
+      from = null; watched.add(request); keep(); if (what.text) { fly(what.text); $("textarea").value = ""; store.set(DRAFT, null); $("textarea").blur(); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
     } catch (e) { say(e instanceof TypeError ? "No connection. Your words are still here." : e.message, e.out); sending = false; $(".send").disabled = !$("textarea").value.trim(); return; }
     sending = false; $(".send").disabled = !$("textarea").value.trim(); look();
   }
-  const rest = () => [...document.body.children].filter(e => e !== host && e.tagName !== "SCRIPT");
-  function open() { $(".back").hidden = false; $(".open").hidden = true; rest().forEach(e => { e.inert = true; }); $("textarea").value ||= store.get(DRAFT) ?? ""; $(".send").disabled = !$("textarea").value.trim(); look(); if (!alone) $("textarea").focus({ preventScroll: true }); }
-  function close() { $(".back").hidden = true; $(".open").hidden = false; rest().forEach(e => { e.inert = false; }); $(".open").focus({ preventScroll: true }); look(); }
-  $(".open").onclick = open; $(".x").onclick = close; $(".new").onclick = () => alone ? location.assign("./") : location.reload();
-  $(".back").onclick = e => { if (!alone && e.target === e.currentTarget) close(); };
+  // The empty box types out wishes, so you see what you can ask for.
+  function hints() {
+    clearInterval(hint); let w = 0, k = 0, rest = 0; const box = $("textarea"); if (calm.matches) { box.placeholder = "Like: " + WISHES[0]; return; } box.placeholder = "";
+    hint = setInterval(() => { if (box.value || rest-- > 0) return; const text = WISHES[w % WISHES.length]; if (k > text.length) { k = 0; w++; box.placeholder = ""; return; } box.placeholder = text.slice(0, k++); if (k > text.length) rest = 36; }, 50);
+  }
+  const others = () => [...document.body.children].filter(e => e !== host && e.tagName !== "SCRIPT"), locks = [];
+  const lock = () => locks.push(others().map(e => [e, e.inert, e.inert = true])), unlock = () => locks.pop()?.forEach(([e, was]) => { e.inert = was; });
+  const fit = () => { const v = window.visualViewport, b = $(".back"); if (alone || !v) return; b.style.top = v.offsetTop + "px"; b.style.bottom = "auto"; b.style.height = v.height + "px"; }; // the sheet stays above the keyboard
+  function open(text) {
+    if (!$(".back").hidden) return; if (!alone) confetti(...middle($(".open")), { n: 26, power: 9, way: -1.05, wide: .9 });
+    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; lock(); fit(); hints(); fill(typeof text === "string" ? text : $("textarea").value || (store.get(DRAFT) ?? "")); look(); if (!alone) $("textarea").focus({ preventScroll: true });
+  }
+  function close() { clearInterval(hint); $(".back").hidden = true; $(".open").hidden = false; unlock(); $(".open").focus({ preventScroll: true }); look(); }
+
+  // A switch works at once: the app behind it is drawn again.
+  const switches = () => root.querySelectorAll(".extra").forEach(b => b.setAttribute("aria-checked", PlantJammerExtras.on(b.dataset.id)));
+  for (const box of root.querySelectorAll(".extras")) box.append(...extras.map(x => {
+    const b = document.createElement("button"), text = document.createElement("span"), name = document.createElement("b"), about = document.createElement("small"); b.className = "extra"; b.dataset.id = x.id; b.setAttribute("role", "switch"); b.setAttribute("aria-label", x.name);
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${x.icon}</svg>`; name.textContent = x.name; about.textContent = x.about; text.append(name, about); b.append(text, document.createElement("u"));
+    b.onclick = () => { const on = !PlantJammerExtras.on(x.id); PlantJammerExtras.set(x.id, on); switches(); if (on) confetti(...middle(b.lastChild), { n: 18, power: 7, wide: 1.4 }); }; return b;
+  }));
+  if (extras.length) { switches(); $(".mine").hidden = !!alone; }
+  // With extras the welcome has two steps: what you get, and how to ask for more. Without, it's all on one.
+  const step = n => { root.querySelectorAll(".hi [data-step]").forEach(e => { e.hidden = extras.length ? +e.dataset.step !== n : e.matches(".gift,.extras,.next,.more"); }); $(".hi").scrollTop = 0; };
+  $(".next").onclick = () => { step(2); $(".hi").focus({ preventScroll: true }); blow($(".hi .lem"), { n: 50, power: 13, way: -1.3, wide: 1 }); };
+
+  // The welcome of a personal version. Once per phone, and again when the lemon in the top bar is tapped. html.yours: it's open.
+  const intro = () => html.classList.contains("intro");
+  function greet() { if (!$(".hi").hidden) return; html.classList.add("yours"); host.inert = false; lock(); step(1); const hi = $(".hi"); hi.classList.remove("bye"); hi.hidden = false; hi.scrollTop = 0; hi.focus({ preventScroll: true }); setTimeout(() => { if (!hi.hidden) blow(hi.querySelector(".lem"), { n: 90, power: 14, way: -1.3, wide: 1 }); }, 650); }
+  function leave(then) {
+    const hi = $(".hi"), pen = $(".open"); if (hi.hidden || hi.classList.contains("bye")) return; store.set(SEEN, "1"); unlock(); html.classList.remove("yours");
+    const a = hi.querySelector(".pen").getBoundingClientRect(), b = pen.getBoundingClientRect(), end = () => { hi.hidden = true; look(); };
+    if (then) { if (intro()) document.getElementById("intro-skip")?.click(); host.inert = false; end(); return then(); }
+    host.inert = intro(); if (calm.matches) return end(); hi.classList.add("bye"); setTimeout(end, 460);
+    if (intro()) return; document.querySelector("h1")?.focus({ preventScroll: true });
+    // The pencil goes to the place where it lives, so you know where to find it.
+    pen.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(1.1)`, zIndex: 63 }, { transform: `translate(${(a.left - b.left) / 2 + 60}px,${(a.top - b.top) / 2}px) rotate(200deg) scale(1.25)`, zIndex: 63, offset: .5 }, { transform: "rotate(360deg)", zIndex: 63 }], { duration: 900, easing: "cubic-bezier(.5,0,.2,1)" }).finished.catch(() => {}).then(() => { confetti(...middle(pen), { n: 24, power: 8, way: -1.1, wide: .9 }); pen.classList.add("hop"); setTimeout(() => pen.classList.remove("hop"), 3800); });
+  }
+  if (welcome.title) $("#hi-t").textContent = welcome.title; if (welcome.text) $(".hi .text").textContent = welcome.text;
+  $(".wish").append(...WISHES.map(w => { const b = document.createElement("button"); b.textContent = w; b.onclick = () => leave(() => open(w)); return b; }));
+  $(".go").onclick = () => leave(() => open()); $(".cook").onclick = () => leave();
+
+  const fresh = () => alone ? location.assign("./") : location.reload();
+  $(".open").onclick = () => open(); $(".x").onclick = close; $(".new").onclick = fresh; $(".tip").onclick = () => $(".new").hidden ? open() : fresh(); $(".yay button").onclick = () => { $(".yay").hidden = true; };
+  $(".back").onclick = e => { if (!alone && (e.target === e.currentTarget || e.target === $(".pack"))) close(); };
   $("textarea").oninput = e => { $(".send").disabled = sending || !e.target.value.trim(); store.set(DRAFT, e.target.value || null); };
   $(".send").onclick = () => send({ text: $("textarea").value.trim() });
-  root.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Escape" && !alone) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !alone && !$(".back").hidden) close(); }); // the button that had the focus may be gone
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); });
+  const escape = e => { if (e.key !== "Escape" || alone) return; if (!$(".hi").hidden) { e.stopPropagation(); leave(); } else if (!$(".back").hidden) { e.stopPropagation(); close(); } };
+  root.addEventListener("keydown", e => { escape(e); e.stopPropagation(); }); document.addEventListener("keydown", escape); // the button that had the focus may be gone
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); }); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit);
   // The last line of each page must not end up under the button.
   if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}" }));
-  document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); open(); } else look();
+  document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); return open(); }
+  document.getElementById("again")?.addEventListener("click", greet); if (store.get(SEEN)) html.classList.remove("yours"); else greet(); look();
 });
