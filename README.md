@@ -6,6 +6,8 @@ Tap what you've got. Everything else lines up by how well it goes with it. The a
 
 It's one small web app of about 1 MB. There's no server behind it and no AI running when you cook. Open it once and it works without internet. What you pick stays on your phone.
 
+The live version counts how often it's opened, with Vercel Web Analytics and no cookies. That code is only added when Vercel builds the app, so your own copy counts nothing unless you host it there and switch Web Analytics on.
+
 Plant Jammer was a startup from 2016 to 2022. This version was built with Claude in one evening in December 2026.
 
 ## Take it

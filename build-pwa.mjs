@@ -1,4 +1,4 @@
-// The installable app: node build.mjs && node build-pwa.mjs → dist/app/. Static files only, no server, no outside requests.
+// The installable app: node build.mjs && node build-pwa.mjs → dist/app/. Static files only, no server.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 const at = f => new URL(f, import.meta.url), out = f => at("dist/app/" + f);
@@ -17,6 +17,18 @@ swap(cut(/<link rel="stylesheet"[^>]*fonts\.googleapis[^>]*>/), `<link rel="mani
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("offline use is off:", e.message)));
 })();
 </script>`);
+// Only when Vercel builds it: count opens with Vercel Web Analytics (no cookies). Offline opens aren't counted, and no picks are sent.
+// An app on the home screen stays in memory, so coming back after half an hour counts as a new open.
+if (process.env.VERCEL) {
+  swap("</head>", `<script id="count">
+(() => { window.va = (...a) => (window.vaq = window.vaq || []).push(a);
+  const open = () => window.va("pageview", { path: matchMedia("(display-mode: standalone)").matches || navigator.standalone ? "/home-screen" : "/" });
+  let left = Date.now(); open();
+  document.addEventListener("visibilitychange", () => { if (document.hidden) left = Date.now(); else if (Date.now() - left > 18e5) open(); });
+})();
+</script><script defer src="/_vercel/insights/script.js" data-disable-auto-track="1"></script></head>`);
+  swap("It all runs on your phone. ", "It all runs on your phone. The app counts how often it's opened, without cookies and without what you pick. ");
+}
 writeFileSync(out("index.html"), html);
 for (const [dir, to] of [["pwa/fonts/", "fonts/"], ["pwa/icons/", "icons/"]]) for (const f of readdirSync(at(dir)).filter(f => /\.(woff2|png|txt)$/.test(f))) copyFileSync(at(dir + f), out(to + f));
 writeFileSync(out("manifest.webmanifest"), JSON.stringify({ id: "./", name: "Plant Jammer", short_name: "Plant Jammer", description: "Pick what you have, fine-tune the flavour, get a recipe.", start_url: "./", scope: "./", display: "standalone", background_color: "#45DFB1", theme_color: "#45DFB1",
