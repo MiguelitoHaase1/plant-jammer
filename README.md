@@ -31,7 +31,7 @@ npx serve dist/app
 ## Make your own version
 
 Keep this as the core and put your changes on top: other ingredients, other colours, your own boxes on the recipe page. See [VARIANTS.md](VARIANTS.md).
-Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.1.2/plant-jammer-1.1.2.tgz`
+Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.3.0/plant-jammer-1.3.0.tgz`
 
 ## Find your way
 
@@ -41,12 +41,14 @@ Each release has a package you can install: `npm install https://github.com/Migu
 | `engine.mjs` | Scores each pair and sorts the list. `pairScores()` is the function to replace if you have better data |
 | `cook.mjs` | Cuisines, dishes, what to add, what to drop, and how the recipe steps are written |
 | `page.html` | The whole interface |
+| `de.mjs`, `de-names.mjs` | German: one line for each English line, and the ingredient names |
 | `index.mjs` | Puts it together as one page, then as an app that installs and works offline. `build.mjs` and `build-pwa.mjs` call it |
 | `checks.mjs`, `feedback.js`, `sample-variant.mjs` | For variants: checks, the "Change this app" button, and an example |
 | `audit.mjs` | Prints what the app says for 113 kitchens. Run it before and after you change a rule |
 
 ## Good to know
 
+- The app speaks English and German. It follows the phone's language, and a button in the welcome and under the filters switches. The German was written by Claude too. If a line sounds off, tell us or fix it in `de.mjs`.
 - The tastes and pairings were written by Claude from general cooking knowledge. Nobody measured them.
 - The recipes are put together by rules. They haven't been test-cooked. Use your own judgement, above all with allergies and food safety.
 

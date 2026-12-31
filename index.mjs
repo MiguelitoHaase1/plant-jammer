@@ -93,6 +93,8 @@ export function buildPage(variant, extension) {
   // Patches are for what no hook reaches. Each must match exactly once, so a core update that moves the ground stops the build instead of losing the change.
   (variant?.patches ?? []).forEach((p, i) => { if (!p?.find || typeof p.replace !== "string" || !p.why) throw new Error(`patch ${i + 1} needs find, replace and why`); html = once(html, p.find, p.replace, `patch ${i + 1} (${p.why})`); });
   if (variant?.name) { html = once(html, "<title>Plant Jammer</title>", `<title>${esc(variant.name)}</title>`, "title"); html = once(html, ">Plant Jammer</h1>", `>${esc(variant.name)}</h1>`, "h1"); }
+  // The language layer goes in after the patches, so its English lines never count as a second match for one.
+  html = once(html, "/*LANG*/", script(`window.PlantJammerLang = (() => {\n${source("de-names.mjs")}${source("de.mjs")}\nreturn speak(); })();`));
   if (more.extras.length) {
     const list = more.extras.map(({ id, on }) => ({ id, on }));
     html = once(html, "</head>", `<style id="extension-css">\n${more.css.replace(/<\/(style)/gi, "<\\/$1")}\n</style><script id="extras">(${EXTRAS})(${safeJson(list)})</script></head>`, "end of head");
@@ -147,7 +149,7 @@ export function buildApp({ out, variant = null, extension = null, count = false,
 <script>${PHONE}</script>`);
   if (count && !variant) {
     html = once(html, "</head>", `<script id="count">${COUNT}</script><script defer src="/_vercel/insights/script.js" data-disable-auto-track="1"></script></head>`);
-    html = once(html, "It all runs on your phone. ", "It all runs on your phone. The app counts how often it's opened, without cookies and without what you pick. ");
+    html = once(html, "with Claude. It all runs on your phone. ", "with Claude. It all runs on your phone. The app counts how often it's opened, without cookies and without what you pick. ");
   }
   if (feedback) {
     if (!/^\/[a-z0-9/_-]+$/.test(feedback.url ?? "") || !/^\/[a-z0-9/_-]+$/.test(feedback.login ?? "")) throw new Error("feedback needs url and login, both paths on this address");

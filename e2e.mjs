@@ -91,6 +91,24 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.reload(); await page.waitForFunction(() => window.PlantJammer); await says("Extra two"); await page.evaluate(() => document.getElementById("intro-skip").click()); await page.waitForTimeout(500);
       await page.click(".open"); await page.locator(".sheet .extra").first().click(); await says("Extra oneExtra two"); await page.goto(d.url + "change.html"); await page.locator(".sheet textarea").waitFor(); assert.ok(await page.locator(".sheet .extra").count() === 0, "the rescue page needs no switches"); await page.close();
     });
+    await run("German: on a German phone at once, no English left, search in both, and back to English with the picks kept", async () => {
+      const ctx = await browser.newContext({ viewport: { width: 360, height: 780 }, locale: "de-DE", serviceWorkers: "block", reducedMotion: "reduce" }), page = await ctx.newPage(), said = []; page.on("pageerror", e => said.push(e.message)); page.setDefaultTimeout(9000);
+      const look = async (at, id = "") => {
+        await page.waitForTimeout(20); if (id && shots) await page.screenshot({ path: join(shots, `german-${id}.png`), fullPage: true });
+        const { texts, wide } = await page.evaluate(() => { const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (!w.currentNode.parentElement.closest("script,style")) texts.push(w.currentNode.nodeValue); for (const e of document.querySelectorAll("[aria-label],[placeholder]")) texts.push(e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? ""); const y = scrollY; scrollTo(99, y); const wide = scrollX; scrollTo(0, y); return { texts, wide }; });
+        assert.deepEqual(texts.filter(t => /\b(the|with|and|your|you|add|drop|keep|pick|for|until|something|this|these|it|of|about|serve|how|or|goes|loves|fights|adds|brings)\b/i.test(t)), [], at); assert.ok(wide <= 1, `${at} is ${wide} px too wide`);
+      };
+      await page.goto(a.url); await page.getByText("Willkommen zum").waitFor(); await look("the welcome", "welcome"); assert.equal(await page.evaluate(() => document.documentElement.lang), "de");
+      await page.getByRole("button", { name: "Mit Tomaten anfangen" }).click(); await page.waitForFunction(() => PlantJammer.state().picks[0]?.id === "tomato"); await look("the pick page", "pick");
+      await page.click("#look"); for (const [q, id] of [["kürb", "Kürbis"], ["pumpk", "Kürbis"]]) { await page.fill("#find", q); await page.locator("#list .t:not(.gone) b", { hasText: id }).first().waitFor(); } await page.click("#look");
+      const ids = await page.evaluate(() => PlantJammer.ingredients.map(x => x.id)); let seed = 3; const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
+      for (let k = 0; k < 40; k++) {
+        const picks = k ? Array.from({ length: k % 6 ? 2 + rnd(7) : 20 }, () => ids[rnd(ids.length)]) : ["potato", "leek", "chickpea"];
+        await page.evaluate(p => { PlantJammer.clear(); p.forEach(PlantJammer.pick); PlantJammer.open("flavour"); }, picks); await look(`flavour of ${picks}`, k ? "" : "flavour"); await page.evaluate(() => PlantJammer.open("recipe")); await look(`recipe of ${picks}`, k ? "" : "recipe");
+      }
+      await page.evaluate(() => { PlantJammer.clear(); ["potato", "leek"].forEach(PlantJammer.pick); PlantJammer.open("pick"); }); await page.click("#tune"); await page.click("#lang-switch"); await page.waitForFunction(() => document.documentElement.lang === "en" && window.PlantJammer?.state().picks.length === 2);
+      assert.deepEqual((await page.locator("#picks button span").allTextContents()).sort(), ["Leek", "Potato"]); await page.reload(); await page.waitForFunction(() => window.PlantJammer); assert.equal(await page.locator("#clear").textContent(), "Reset"); assert.deepEqual(said, []); await ctx.close();
+    });
     if (name === "chromium") await run("offline after one visit, sign-in and api left alone", async () => {
       const ctx = await browser.newContext(), page = await ctx.newPage(); await page.goto(a.url); await page.evaluate(() => navigator.serviceWorker.ready); await page.waitForFunction(() => navigator.serviceWorker.controller); await ctx.setOffline(true);
       await page.reload(); await page.waitForFunction(() => window.PlantJammer); await ctx.close();

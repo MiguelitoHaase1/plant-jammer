@@ -12,12 +12,12 @@ const build = vercel => {
 
 test("a build outside Vercel counts nothing", () => {
   const html = build(false);
-  assert.ok(!html.includes("_vercel") && !html.includes("counts how often"));
+  assert.ok(!html.includes("_vercel") && !html.includes("your phone. The app counts how often"));
 });
 
 test("on Vercel it counts an open, and a return after half an hour, and never sends the picks", () => {
   const html = build(true), code = html.match(/<script id="count">([\s\S]*?)<\/script>/)[1];
-  assert.match(html, /counts how often it.s opened/);
+  assert.match(html, /your phone\. The app counts how often it.s opened/);
   assert.match(html, /data-disable-auto-track/);
   const run = (standalone, hidden = false) => {
     let now = 1.8e12, on; const doc = { hidden, addEventListener: (_, f) => (on = f) };

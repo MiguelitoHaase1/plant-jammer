@@ -62,7 +62,7 @@ footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 .steps3 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:6px}
 .steps3 button{min-height:46px;display:flex;align-items:center;gap:7px;font-size:15px;font-weight:500;border-bottom:3px solid #06392E33}
 .recipe .steps3 button{border-color:#ffffff40}.steps3 [aria-current]{font-weight:700;border-color:currentColor!important}
-.steps3 i{font-style:normal;font-size:14px;font-weight:600;width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;background:#06392E1c}.recipe .steps3 i{background:#ffffff2e}
+.steps3 i{flex:none;font-style:normal;font-size:14px;font-weight:600;width:24px;height:24px;line-height:24px;border-radius:50%;text-align:center;background:#06392E1c}.recipe .steps3 i{background:#ffffff2e}
 .steps3 [aria-current] i{background:#06392E;color:#fff}.recipe .steps3 [aria-current] i{background:#fff;color:var(--deep)}
 .recipe .steps3 :focus-visible{outline-color:#fff}
 .flavour .undo{position:fixed;left:max(12px,calc(50vw - 308px));bottom:38px;width:min(490px,100vw - 124px);margin:0;padding-left:16px;line-height:1.15}.flavour .undo button{padding:0 10px}
@@ -158,6 +158,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:transform .44s cubic-bezier(.6,0,.2,1)}
 html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{transform:translateY(-104%)}
 #intro :focus-visible{outline-color:#fff;outline-offset:2px}
+#intro-lang{position:absolute;z-index:2;top:max(6px,env(safe-area-inset-top));left:max(6px,env(safe-area-inset-left));min-height:44px;padding:0 14px;font-size:16px;font-weight:500;color:#fff}
 #intro-skip{position:absolute;z-index:2;top:max(6px,env(safe-area-inset-top));right:max(6px,env(safe-area-inset-right));min-width:64px;min-height:44px;padding:0 14px;font-size:16px;font-weight:500;color:#fff}
 .intro-in{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}
 .intro-in .lemon{display:block;width:min(230px,25vh);aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;animation:intro-bob 3.2s ease-in-out infinite alternate}
@@ -183,7 +184,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 @keyframes intro-tip{from{opacity:0;transform:translate(-50%,12px)}}
 @media(prefers-reduced-motion:reduce){#intro,.logo{transition:none}.intro-in .lemon,.intro-in>*,#intro-hint{animation:none}}
 /* ==== /INTRO + TOP BAR (CSS) ==== */
-</style></head><body>
+</style><script id="lang">/*LANG*/</script></head><body>
 <!-- ==== INTRO (HTML). Decided before anything is painted: first visit, nothing saved, no deep link. ==== -->
 <script>
 (() => {
@@ -193,7 +194,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 })();
 </script>
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" aria-describedby="intro-d" tabindex="-1">
-<button id="intro-skip">Skip</button>
+<button id="intro-lang" class="lang" data-as-is></button><button id="intro-skip">Skip</button>
 <div class="intro-in">
 <span class="lemon" role="img" aria-label="A lemon in sunglasses, playing the trumpet"></span>
 <h2 id="intro-t">Welcome to <em>the jam</em></h2>
@@ -219,7 +220,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <button class="ic" id="look" aria-label="Search" aria-expanded="false" aria-controls="findbox"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div></div>
 <div class="find" id="findbox" hidden><input id="find" type="search" placeholder="Find an ingredient" aria-label="Find an ingredient" autocomplete="off"></div>
 <div class="tools" id="tunebox" hidden><select id="cuisine" aria-label="Cuisine"></select><select id="dish" aria-label="Dish type"></select>
-<button class="wild-switch" id="wild" role="switch" aria-checked="false" aria-label="Surprise me: wild cards"><i></i>Surprise me</button><button class="clear" id="untune" hidden>Clear filters</button></div>
+<button class="wild-switch" id="wild" role="switch" aria-checked="false" aria-label="Surprise me: wild cards"><i></i>Surprise me</button><button class="clear lang" id="lang-switch" data-as-is></button><button class="clear" id="untune" hidden>Clear filters</button></div>
 <p class="say" id="say" aria-live="polite"></p></div></div>
 <div class="dock"><div class="cols"><div class="in"><span>Bulk</span><span>Splash</span><span>Boost</span><span>Top</span></div></div>
 <div class="picks" id="picks" hidden><div class="in"><div></div><div></div><div></div><div></div></div></div></div></header>
@@ -237,7 +238,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
   const get = () => { try { return localStorage.getItem(KEY) ?? mem; } catch { return mem; } }, set = v => { mem = v; try { localStorage.setItem(KEY, v); } catch {} };
   const rest = () => [...document.body.children].filter(e => e !== box && e.tagName !== "SCRIPT");
   const picked = () => $("picks").hidden ? 0 : $("picks").querySelectorAll("button").length;
-  const tile = name => [...$("list").children].find(b => b.querySelector("b")?.textContent === name);
+  const tile = name => [...$("list").children].find(b => b.dataset.name === name);
   // The ingredients are drawn by the app's own script, a moment after this one.
   const ready = fn => { if ($("list").children.length) return fn(); const o = new MutationObserver(() => { o.disconnect(); fn(); }); o.observe($("list"), { childList: true }); };
   const icon = (name, into) => { const t = tile(name); if (!t || into.querySelector("svg")) return !!t; const s = t.querySelector("svg").cloneNode(true); s.classList.add((t.className.match(/\bc\d\b/) ?? ["c0"])[0]); into.prepend(s); return true; };
@@ -288,6 +289,8 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <script type="module">
 /*DATA*/
 /*ENGINE*/
+// The language: English, or German laid over it (de.mjs). The button offers the other one.
+const talk = window.PlantJammerLang; all.forEach(x => talk.know(x, word(x), changes.change[x.id])); talk.again();
 const pairs = pairScores(all), $ = id => document.getElementById(id), H = 128;
 const pic = x => `<svg viewBox="0 0 152 152" fill="none" aria-hidden="true">${icons[x.id]}</svg>`;
 const ENOUGH = 3, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -326,9 +329,9 @@ options("cuisine", "Cuisine", CUISINES); options("dish", "Dish", DISHES);
 const ok = i => fitsCuisine(all[i].id, cuisine) && fitsDish(all[i].id, dish), plus = i => lift(all[i].id, cuisine, dish), good = i => cooksWith(all[i].id, stack.map(s => all[s].id));
 const add = i => { stack.unshift(i); fresh = i; $("find").value = ""; $("findbox").hidden = true; $("look").setAttribute("aria-expanded", false); $("tunebox").hidden = true; $("tune").setAttribute("aria-expanded", false); };
 const tiles = all.map((x, i) => {
-  const b = document.createElement("button"); b.innerHTML = pic(x) + "<b lang=en></b><small></small>";
+  const b = document.createElement("button"); b.dataset.name = x.name; b.innerHTML = pic(x) + `<b lang="${talk.lang}"></b><small></small>`;
   b.querySelector("b").textContent = x.name; b.onclick = () => { add(i); draw(true); };
-  $("list").append(b); return { b, why: b.querySelector("small"), key: x.name.toLowerCase() };
+  $("list").append(b); return { b, why: b.querySelector("small"), key: (x.name + "\n" + talk.tr(x.name).replace(/\u00AD/g, "")).toLowerCase() };
 });
 function draw(toTop) {
   const t = performance.now(), order = altered("order", rank(all, pairs, stack, surprise, ok, plus, good)), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
@@ -433,7 +436,7 @@ function drawCook() {
   const follow = () => change(going.length === 1 ? "Dropped " + lows(going[0]) : `Dropped ${going.length} ingredients`, () => { stack = stack.filter(i => !out.has(all[i])); hero = ""; }, adv.dish);
   const stay = () => { shut = k; draw(); ui.back.focus({ preventScroll: true }); };
   const tile = (x, cls = "") => {
-    const t = el(can ? "button" : "div", { className: `tile c${cols[x.id]} ${cls}`, innerHTML: pic(x) }); t.append(el("span", { textContent: x.name.replace(/\S{13,}/g, m => m.slice(0, Math.ceil(m.length / 2)) + "\u00AD" + m.slice(Math.ceil(m.length / 2))), lang: "en" }));
+    const t = el(can ? "button" : "div", { className: `tile c${cols[x.id]} ${cls}`, innerHTML: pic(x) }); t.append(el("span", { textContent: x.name.replace(/\S{13,}/g, m => m.slice(0, Math.ceil(m.length / 2)) + "\u00AD" + m.slice(Math.ceil(m.length / 2))), lang: talk.lang }));
     if (can) { t.append(el("i", { textContent: "×" })); t.setAttribute("aria-label", "Remove " + x.name); t.onclick = () => remove(x); }
     return t;
   };
@@ -526,6 +529,7 @@ function drawCook() {
   ui.undo.hidden = !undo.length || undoOn !== page;
   if (undo.length) ui.undo.replaceChildren(el("span", { textContent: undo.at(-1).label }), el("button", { textContent: "Undo", onclick: takeBack }), (b => (b.setAttribute("aria-label", "Hide undo"), b))(el("button", { className: "x", textContent: "×", onclick: () => { undo = []; draw(); ui.back.focus({ preventScroll: true }); } })));
 }
+for (const b of document.querySelectorAll(".lang")) { const to = talk.lang === "de" ? "en" : "de"; b.textContent = to === "de" ? "Deutsch" : "English"; b.lang = to; b.onclick = () => talk.set(to); }
 $("go").onclick = () => open(page ? "recipe" : "flavour");
 addEventListener("hashchange", () => draw());
 $("clear").onclick = () => { stack = []; draw(true); };

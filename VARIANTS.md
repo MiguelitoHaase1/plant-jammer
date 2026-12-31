@@ -51,6 +51,12 @@ data: {
 A slot or alter that throws is logged and skipped. The app goes on. Don't write into the app's own elements: most are redrawn at every tap.
 A variant's page may only run its own scripts and only reach its own address.
 
+## Languages
+
+The app runs in English and in German. German is laid over the finished English page, so your code sees and writes English: `state()`, the recipe and the ids stay the same. In German, your own ingredients keep the name you gave them and the sentence around them is German. Your own texts stay as you wrote them, and so do the welcome of a personal version and the "Change this app" panel. Put `data-as-is` on an element whose text should never be translated.
+
+If you change an English sentence in the core, change its line in `de.mjs` too. A test names every line that has no German.
+
 ## An extension: a layer between the core and a variant
 
 `buildApp({ out, variant, extension })`. It holds extras that many people want, each behind a switch the user finds in the welcome and in the "Change this app" panel.
