@@ -31,7 +31,7 @@ npx serve dist/app
 ## Make your own version
 
 Keep this as the core and put your changes on top: other ingredients, other colours, your own boxes on the recipe page. See [VARIANTS.md](VARIANTS.md).
-Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.3.0/plant-jammer-1.3.0.tgz`
+Each release has a package you can install: `npm install https://github.com/MiguelitoHaase1/plant-jammer/releases/download/v1.3.1/plant-jammer-1.3.1.tgz`
 
 ## Find your way
 
@@ -48,7 +48,7 @@ Each release has a package you can install: `npm install https://github.com/Migu
 
 ## Good to know
 
-- The app speaks English and German. It follows the phone's language, and a button in the welcome and under the filters switches. The German was written by Claude too. If a line sounds off, tell us or fix it in `de.mjs`.
+- The app speaks English and German. It follows the phone's language, and two flags in the welcome and under the filters switch it. The German was written by Claude too. If a line sounds off, tell us or fix it in `de.mjs`.
 - The tastes and pairings were written by Claude from general cooking knowledge. Nobody measured them.
 - The recipes are put together by rules. They haven't been test-cooked. Use your own judgement, above all with allergies and food safety.
 
