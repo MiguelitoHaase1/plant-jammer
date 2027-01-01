@@ -215,6 +215,15 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
         await field.focus(); await page.keyboard.press("ArrowDown"); await page.keyboard.press("c"); assert.equal(await field.inputValue(), v); assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#cook,main,p")).cursor), "pointer", "an iPhone only sends taps on text that looks tappable");
       } finally { list = []; await page.close(); }
     });
+    await run("the box asks about what was tapped, and the panel never covers it", async () => {
+      list = []; const page = await inside(); await visitor(page); const asks = text => page.waitForFunction(t => document.getElementById("change-this-app").shadowRoot.querySelector("textarea").placeholder === t, text);
+      const free = async what => { await page.waitForTimeout(700); const r = await what.boundingBox(), top = (await page.locator(".pack .sheet").boundingBox()).y, head = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll(".dock")].filter(e => /sticky|fixed/.test(getComputedStyle(e).position)).map(e => e.getBoundingClientRect().bottom))); assert.ok(r.y + r.height <= top && r.y >= head - 2, `${r.y} to ${r.y + r.height}, between ${head} and ${top}`); };
+      try {
+        await page.goto(b.url); await page.click(".open"); await page.waitForTimeout(600); const low = (await page.locator(".pack .sheet").boundingBox()).y, tile = page.locator("#start-grid button").nth(await page.locator("#start-grid button").evaluateAll((l, y) => l.findLastIndex(e => e.getBoundingClientRect().top < y - 20), low)), t = await tile.boundingBox();
+        await page.mouse.click(t.x + t.width - 8, t.y + 8); await page.locator(".thing").waitFor(); await asks("What should change here?"); await free(tile); await page.click(".thing"); await kind(page, "words"); await asks("Or say how it should sound"); await kind(page, "food"); await asks("Or name any ingredient"); await page.click(".x");
+        await page.evaluate(() => { ["tomato", "basil"].forEach(PlantJammer.pick); scrollTo(0, 300); }); await page.click(".open"); await page.waitForTimeout(600); const spot = await page.evaluate(y => { for (let k = y - 12; k > 200; k -= 10) { const e = document.elementsFromPoint(20, k).find(e => e.matches("#list .t")); if (e) { e.id = "low-one"; return k; } } }, (await page.locator(".aim").boundingBox()).y); await page.mouse.click(8, spot); await page.locator(".thing").waitFor(); await free(page.locator("#low-one"));
+      } finally { list = []; await page.close(); }
+    });
     await run("ideas: they fit what is there, fill the box, keep his own words, and leave out what was asked for", async () => {
       list = []; const vegan = temp(); buildApp({ out: vegan, variant: { feedback: SAMPLE.feedback, data: { remove: ["egg", "butter", "feta"] } } }); const v = await serve(vegan, { api }), page = await inside(), texts = p => p.locator(".opts").innerText();
       try {

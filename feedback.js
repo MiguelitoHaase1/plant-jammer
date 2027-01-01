@@ -22,7 +22,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px}:focus-visible{ou
 .lem{display:block;aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;position:relative}
 .pack>.lem{position:absolute;top:0;left:22px;width:88px}.alone-back .pack>.lem{display:none}
 .lem s{position:absolute;left:88%;top:36%;font-size:24px;line-height:1;font-weight:600;color:#fff;text-decoration:none;opacity:0}
-.sheet{position:relative;pointer-events:auto;outline:0;min-height:0;max-height:66dvh;margin:0 10px max(10px,env(safe-area-inset-bottom));padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:32px;border:1px solid #ffffffc9;background:linear-gradient(155deg,#ffffffe6,#ffffffc2 42%,#ffffffdb);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 6px #ffffff8c,0 16px 48px #06392e66}
+.sheet{position:relative;pointer-events:auto;outline:0;min-height:0;max-height:66dvh;margin:0 10px max(10px,env(safe-area-inset-bottom));padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:32px;border:1px solid #ffffffc9;background:linear-gradient(155deg,#ffffffeb,#ffffffd6 42%,#ffffffe3);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 6px #ffffff8c,0 16px 48px #06392e66}
 @media(prefers-reduced-transparency:reduce){.sheet,.aim{background:#fff}}
 .alone-back .sheet{min-height:100dvh;max-height:none;margin:0;padding:20px 20px max(20px,env(safe-area-inset-bottom));border-radius:0;background:#fff}
 .aim{position:absolute;right:20px;top:12px;max-width:calc(100% - 140px);padding:8px 16px;border-radius:20px;background:#0B5A49e6;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;box-shadow:0 4px 16px #06392e55}.alone-back .aim{display:none}
@@ -230,7 +230,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   // What the panel shows: main, one of the four kinds of ideas, or the log. The box stays on top, except over the log.
   const KINDS = {
     looks: ["Looks", "A whole new look", "#B8327A", '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9.5" r="1.3"/><circle cx="14" cy="8" r="1.3"/><circle cx="16.5" cy="12.5" r="1.3"/><path d="M12 21c-2-2 1-3.500-1-5.500s-4 0-6.500-1"/>'],
-    words: ["Words", "Who is talking?", "#0F8571", '<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'],
+    words: ["Words", "How should it talk?", "#0F8571", '<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'],
     food: ["Ingredients", "What’s missing?", "#D9620B", '<path d="M12 21C6 18 5 11 8 8c1.500-1.500 3-1 4 0 1-1 2.500-1.500 4 0 3 3 2 10-4 13z"/><path d="M12 8c0-3 1.500-5 4-5"/>'],
     more: ["Something new", "Teach it a new trick", "#E0445C", '<path d="M12 3l2.300 6.200L21 12l-6.700 2.800L12 21l-2.300-6.200L3 12l6.700-2.800z"/>'],
   };
@@ -269,7 +269,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   };
   function suggest() { const list = thing ? thing.ideas.map(t => card("thing", t, t)) : OPTS[view]?.() ?? []; $(".opts").hidden = !list.length || view === "log"; const rail = make("div", "rail"), cards = list.filter(x => x.matches(".idea")); rail.append(...cards); $(".opts").replaceChildren(...list.filter(x => !cards.includes(x)), ...(cards.length ? [rail] : [])); }
   function go(to) {
-    view = to; const main = to === "main", past = to === "log"; $("#t").textContent = KINDS[to]?.[1] ?? (past ? "Your changes" : "What should change?"); $(".bk").hidden = main || !!alone; $(".box").hidden = past && !alone; $(".log").hidden = !past && !alone; $(".cats").hidden = !main || !!thing || !!alone; $(".past").classList.toggle("off", !main || !!alone); if (past) { hush(true); say(""); } suggest(); tell(); slim(); $(".sheet").scrollTop = 0;
+    view = to; const main = to === "main", past = to === "log"; $("#t").textContent = KINDS[to]?.[1] ?? (past ? "Your changes" : "What should change?"); $(".bk").hidden = main || !!alone; $(".box").hidden = past && !alone; $(".log").hidden = !past && !alone; $(".cats").hidden = !main || !!thing || !!alone; $(".past").classList.toggle("off", !main || !!alone); if (past) { hush(true); say(""); } suggest(); tell(); slim(); hints(); $(".sheet").scrollTop = 0;
   }
   const tell = () => { $(".past").hidden = $(".past").classList.contains("off") || !$("ul").children.length; $(".aim").hidden = view === "log" || !!thing; };
   $(".cats").append(...Object.entries(KINDS).map(([id, [name, , hue, art]]) => { const b = document.createElement("button"); b.innerHTML = `<svg viewBox="0 0 24 24" style="stroke:${hue}" aria-hidden="true">${art}</svg>`; b.append(name); b.dataset.go = id; b.onclick = () => { go(id); $(".sheet").focus({ preventScroll: true }); }; return b; }));
@@ -288,13 +288,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     ["h1,h2,h3,p,li,small,footer,[data-slot]>*", e => { const n = short(e.textContent); return [n, `the text “${n}”`, ["Say this in a funnier way", "Make this bigger", "Hide this"]]; }],
   ];
   function place() { const m = $(".mark"), e = thing?.el; m.hidden = !e?.isConnected || !e.getClientRects().length; if (m.hidden) return; const r = e.getBoundingClientRect(); m.style.cssText = `left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px`; }
+  // What was tapped moves out from behind the panel, but not under the bar at the top.
+  function clear(e) { if (!e) return; const a = e.getBoundingClientRect(), low = $(".sheet").getBoundingClientRect().top - 64, bar = document.querySelector(".dock"), head = e.closest(".dock") || !bar ? 0 : Math.max(0, bar.getBoundingClientRect().bottom), by = Math.min(a.bottom - low, a.top - head - 6); if (by > 0) scrollBy({ top: by, behavior: calm.matches ? "auto" : "smooth" }); }
   // Another thing: the ideas for the last one go, his own words stay.
   function drop() { const t = $("textarea"), left = Object.values(ideas).filter(Boolean).reduce((v, i) => v.replace(i, ""), t.value).replace(/\n{2,}/g, "\n").trim(); left !== t.value.trim() ? fill(left) : draft(); ideas = {}; bits = []; wear(null); }
   function choose(el) {
     hush(true); let hit = null, tells = null; for (const [css, fn] of PARTS) if ((hit = el?.closest?.(css))) { tells = fn; break; }
     const [name, about, ideas] = hit ? tells(hit) : el ? ["This page", "the whole page", ["Make this page calmer", "Make everything here bigger", "Put the most important thing first"]] : [];
     thing = el ? { el: hit, name, about: about + ` on the ${now()?.page ?? "pick"} page`, ideas } : null; drop();
-    $(".thing").hidden = !thing; $(".thing span").textContent = name ?? ""; $(".thing").setAttribute("aria-label", `About ${name}. Tap to let go`); place(); go("main"); if (thing) { $(".thing").focus({ preventScroll: true }); confetti(...middle($(".thing")), { n: 12, power: 6, wide: 1.4 }); }
+    $(".thing").hidden = !thing; $(".thing span").textContent = name ?? ""; $(".thing").setAttribute("aria-label", `About ${name}. Tap to let go`); place(); go("main"); if (thing) { clear(hit); $(".thing").focus({ preventScroll: true }); confetti(...middle($(".thing")), { n: 12, power: 6, wide: 1.4 }); }
   }
   $(".thing").onclick = () => { choose(null); $(".sheet").focus({ preventScroll: true }); };
   addEventListener("click", e => { if (!editing() || e.composedPath().includes(host)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!sending) choose(FIELDS().find(f => { if (!e.target.contains(f)) return false; const r = f.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }) ?? e.target); }, true);
@@ -326,9 +328,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     } catch (e) { say(e instanceof TypeError ? "No connection. Your words are still here." : e.message, e.out); sending = false; ready(); return; }
     sending = false; ready(); look();
   }
-  // The empty box types out wishes, so you see what you can ask for.
+  // The empty box types out wishes, so you see what you can ask for. Once it's about something, it asks about that.
+  const LEADS = { looks: "Or describe your own look", words: "Or say how it should sound", food: "Or name any ingredient", more: "Or say what it should do" };
   function hints() {
-    clearInterval(hint); let w = 0, k = 0, rest = 0; const box = $("textarea"); if (calm.matches) { box.placeholder = "Like: " + WISHES[0]; return; } box.placeholder = "";
+    clearInterval(hint); let w = 0, k = 0, rest = 0; const box = $("textarea"), lead = thing ? "What should change here?" : LEADS[view]; if (lead) { box.placeholder = lead; return; } if (calm.matches) { box.placeholder = "Like: " + WISHES[0]; return; } box.placeholder = "";
     hint = setInterval(() => { if (box.value || rest-- > 0) return; const text = WISHES[w % WISHES.length]; if (k > text.length) { k = 0; w++; box.placeholder = ""; return; } box.placeholder = text.slice(0, k++); if (k > text.length) rest = 36; }, 50);
   }
   const others = () => [...document.body.children].filter(e => e !== host && e.tagName !== "SCRIPT"), locks = [];
@@ -339,7 +342,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   function begin(text) { ideas = {}; bits = []; thing = null; $(".thing").hidden = true; const l = alone ? null : LOOKS.find(l => text.includes(ask(l))); wear(l); if (l) ideas.looks = ask(l); fill(text); place(); }
   function open(text, past) {
     if (!$(".back").hidden) return; if (!alone) confetti(...middle($(".open")), { n: 26, power: 9, way: -1.05, wide: .9 });
-    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; fit(); hints(); say(""); if (typeof text === "string" || !$("textarea").value.trim()) begin(typeof text === "string" ? text : store.get(DRAFT) ?? ""); else dress(worn); go(past ? "log" : "main"); look();
+    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; fit(); say(""); if (typeof text === "string" || !$("textarea").value.trim()) begin(typeof text === "string" ? text : store.get(DRAFT) ?? ""); else dress(worn); go(past ? "log" : "main"); look();
     if (alone) return; html.classList.add("editing"); place(); if (!drawn && app()) { drawn = true; app().onDraw(() => { if (thing) requestAnimationFrame(place); }); }
     $(typeof text === "string" ? "textarea" : ".sheet").focus({ preventScroll: true }); // no keyboard yet: it would cover the ideas
   }
