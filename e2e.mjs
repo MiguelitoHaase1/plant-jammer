@@ -33,7 +33,7 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       assert.ok((await page.locator("#start-all").boundingBox()).y < 800, "it fits on one screen"); await snap("start.png");
       await page.click("#start-grid button:nth-child(2)"); await page.getByText("Tomato it is. Now add a few more.").waitFor(); assert.ok(await page.locator("#intro-lang").isVisible());
       assert.ok(await page.evaluate(() => { const h = document.getElementById("intro"); return h.scrollHeight <= h.clientHeight + 1; }), "the explanation fits"); await snap("columns.png");
-      await page.click("#intro-all"); await page.locator("#list").waitFor(); assert.equal(await page.locator("#picks button").count(), 1); await snap("after.png");
+      await page.click("#intro-all"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await page.locator("#list").waitFor(); assert.equal(await page.locator("#picks button").count(), 1); await snap("after.png");
       // Dropping the last one or starting over brings the first page back, without the explanation. So does opening the app again.
       await page.click("#picks button"); await page.locator("#start").waitFor(); await page.click("#start-grid button"); await page.locator("#picks").waitFor(); assert.equal(await on("intro"), false); assert.equal(await page.evaluate(() => document.activeElement.tagName), "H1", "the tapped tile is gone, so the focus moves on"); await page.click("#clear"); await page.locator("#start").waitFor();
       await page.reload(); await page.locator("#start-grid button").first().waitFor(); await page.click("#start-all"); await page.locator("#list").waitFor(); assert.ok(await page.locator("#start").isHidden());
