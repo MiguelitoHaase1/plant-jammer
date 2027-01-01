@@ -331,7 +331,7 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)"), root = document.docu
 let lanes = [], reel = null, due = 0;
 function spin() {
   if (calm.matches || !root.animate) return;
-  const rows = Math.max(1, Math.ceil((innerHeight - $("list").getBoundingClientRect().top) / H)), box = el("div", { id: "reel", inert: true }), cols = [], runs = [], wide = innerWidth, ENDS = ["pointerdown", "keydown", "wheel", "resize", "visibilitychange", "pagehide"];
+  const rows = Math.max(1, Math.ceil((innerHeight - $("list").getBoundingClientRect().top) / H)), paper = getComputedStyle(document.body).backgroundColor.replace(/^(transparent|rgba\(.*, 0\))$/, "#fff"), box = el("div", { id: "reel", inert: true }), cols = [], runs = [], wide = innerWidth, ENDS = ["pointerdown", "keydown", "wheel", "resize", "visibilitychange", "pagehide"];
   // A phone's address bar sliding away is a resize too, and no reason to end it. Turning the phone is.
   const stop = e => { if (reel !== stop || e?.type === "resize" && innerWidth === wide) return; reel = null; watch.disconnect(); ENDS.forEach(e => removeEventListener(e, stop, true)); runs.forEach(a => a.cancel()); box.remove(); try { navigator.vibrate?.(0); } catch {} };
   const sure = fn => { try { fn(); } catch (e) { console.error(e); stop(); } };
@@ -360,7 +360,7 @@ function spin() {
       if (!lane.length) return;
       const n = 7 + 3 * c, land = lane.slice(0, rows), rest = lane.length > rows ? lane.slice(rows) : lane, from = Math.random() * rest.length | 0, good = land.findIndex(b => !b.classList.contains("good"));
       const top = good < 0 ? land.length : good, col = el("div", {}, el("i"), el("i"), el("div", {}, ...Array.from({ length: n }, (_, k) => copy(rest[(from + k) % rest.length], k, c)), ...land.map((b, k) => { const d = copy(b, n + k); if (k < top) d.style.background = "none"; return d; })));
-      cols.push([c, n, col]); col.style.cssText = `left:${c * 25}%;height:${rows * H}px`; col.children[0].style.height = col.children[1].style.height = top * H + "px"; box.append(col);
+      cols.push([c, n, col]); col.style.cssText = `left:${c * 25}%;height:${rows * H}px;background-color:${paper}`; col.children[0].style.height = col.children[1].style.height = top * H + "px"; box.append(col);
     });
     $("list").before(box);
     if (root.classList.contains("intro") && !root.classList.contains("intro-out")) watch.observe(root, { attributeFilter: ["class"] }); else play(0);

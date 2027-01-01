@@ -1,7 +1,7 @@
 // The "Change this app" button of a variant, and the welcome that introduces it. Off in the core itself. It sends what someone types to `url`
 // on the same address and shows what became of it. It lives in a closed shadow root, so a variant's own style can't hide or bend it.
 //   GET url → { build, changes: [{ id, kind, text, status, note, undoable, n, made, at }] }, newest first. n: its number, made: how many are live, at: when. All three may be left out. GET url?log=1: all of them. build: what is live now. Another one than this page's: "Update" · POST url { request, text, about } or { request, undo: id } · 401: go to `login`
-// extras: what an extension adds, each with a switch here and in the welcome. window.PlantJammerExtras keeps what is on.
+// extras: what an extension adds, each with a switch in the welcome and in the settings (the sliders in the top bar). window.PlantJammerExtras keeps what is on.
 // The lemon comes from the page's own --lemon. Everything that moves stands still when the phone asks for less motion.
 (function ({ url, login, build, core = "", news = "", welcome = {}, extras = [], open: alone }) {
   const host = document.createElement("div"), root = host.attachShadow({ mode: "closed" }), html = document.documentElement;
@@ -17,40 +17,53 @@ button{border:0;background:none;cursor:pointer;min-height:44px}:focus-visible{ou
 .open.ready{background:#FFF3C4 var(--lemon) center/92% no-repeat}.open.ready svg{opacity:0}
 .tip{position:fixed;left:max(84px,calc(env(safe-area-inset-left) + 66px),calc(50vw - 236px));right:84px;bottom:max(32px,calc(env(safe-area-inset-bottom) + 6px));min-height:56px;z-index:6;display:flex;align-items:center;justify-content:center;max-width:270px;padding:8px 18px;border-radius:28px;background:#0B5A49;color:#fff;font-weight:600;line-height:1.25;text-align:left;box-shadow:0 4px 16px #06392e55}
 .tip.up{right:104px;max-width:300px;gap:10px;justify-content:space-between;padding:6px 6px 6px 16px;font-size:15px}.up u{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:#45DFB1;color:#06392E;font-weight:600;text-decoration:none;display:grid;place-items:center}
-.back{position:fixed;inset:0;padding-top:env(safe-area-inset-top);z-index:60;background:#06392e80;display:flex;align-items:flex-end;justify-content:center}.alone-back{background:#CFF5E8;align-items:flex-start}
-.pack{position:relative;width:100%;max-width:640px;max-height:100%;padding-top:84px;display:flex;flex-direction:column}.alone-back .pack{padding-top:0;max-height:none}
+.back{position:fixed;inset:0;padding-top:env(safe-area-inset-top);z-index:60;display:flex;align-items:flex-end;justify-content:center;pointer-events:none}.alone-back{background:#CFF5E8;align-items:flex-start;pointer-events:auto}
+.pack{position:relative;width:100%;max-width:520px;max-height:100%;padding-top:58px;display:flex;flex-direction:column}.alone-back .pack{padding-top:0;max-width:640px;max-height:none}
 .lem{display:block;aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;position:relative}
-.pack>.lem{position:absolute;top:0;left:16px;width:124px;pointer-events:none}.alone-back .pack>.lem{display:none}
+.pack>.lem{position:absolute;top:0;left:22px;width:88px}.alone-back .pack>.lem{display:none}
 .lem s{position:absolute;left:88%;top:36%;font-size:24px;line-height:1;font-weight:600;color:#fff;text-decoration:none;opacity:0}
-.sheet{position:relative;outline:0;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom))}.alone-back .sheet{min-height:100dvh;border-radius:0}
-.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.sheet h2{font:600 28px/1.1 "Fraunces",Georgia,serif}.x{width:44px;font-size:26px;color:#5B6664;margin-right:-10px}.alone-back .x{display:none}
-p{margin-top:6px;color:#5B6664}textarea{display:block;width:100%;min-height:84px;margin-top:10px;padding:12px 14px;border:2px solid #B9C6C2;border-radius:14px;resize:vertical;background:#fff;transition:border-color .2s,box-shadow .2s}
-textarea::placeholder{color:#5B6664}textarea:focus{outline:0;border-color:#0B5A49;box-shadow:0 0 0 4px #45DFB155}
-.send{width:100%;min-height:54px;margin-top:12px;border-radius:27px;background:#0B5A49;color:#fff;font-size:17px;font-weight:600;transition:transform .15s,opacity .2s}.send:active{transform:scale(.97)}.send:disabled{opacity:.45}
-.mic{width:100%;min-height:60px;margin-top:12px;border-radius:30px;background:#45DFB1;color:#06392E;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s}.mic:active{transform:scale(.97)}.mic svg{width:26px;height:26px;stroke:#06392E}.mic.on{background:#F7C948}.mic span{font:inherit;color:inherit}
-.ideas{margin-top:6px}.ideas div{display:grid;gap:8px;margin-top:8px}.idea{width:100%;min-height:58px;padding:8px 16px;border-radius:16px 16px 16px 4px;background:#E4F9F1;text-align:left;line-height:1.25;font-weight:500;overflow-wrap:anywhere;transition:transform .15s}.idea:active{transform:scale(.97)}.idea small{display:block;font-size:14px;font-weight:400;color:#0B5A49}.idea[aria-pressed=true]{box-shadow:inset 0 0 0 2px #0B5A49}
-.others{width:100%;color:#0B5A49;font-weight:600}.say{min-height:22px;color:#A3243A}.say.ok{color:#0B5A49}.new{width:100%;margin-bottom:6px;border-radius:27px;min-height:56px;background:#45DFB1;font-size:17px;font-weight:600;color:#06392E}
+.sheet{position:relative;pointer-events:auto;outline:0;min-height:0;max-height:66dvh;margin:0 10px max(10px,env(safe-area-inset-bottom));padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:32px;border:1px solid #ffffffc9;background:linear-gradient(155deg,#ffffffe6,#ffffffc2 42%,#ffffffdb);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 6px #ffffff8c,0 16px 48px #06392e66}
+@media(prefers-reduced-transparency:reduce){.sheet,.aim{background:#fff}}
+.alone-back .sheet{min-height:100dvh;max-height:none;margin:0;padding:20px 20px max(20px,env(safe-area-inset-bottom));border-radius:0;background:#fff}
+.aim{position:absolute;right:20px;top:12px;max-width:calc(100% - 140px);padding:8px 16px;border-radius:20px;background:#0B5A49e6;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;box-shadow:0 4px 16px #06392e55}.alone-back .aim{display:none}
+.mark{position:fixed;z-index:58;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #F7C948,0 0 0 6px #06392ecc,0 0 26px 8px #F7C94888;transition:left .18s,top .18s,width .18s,height .18s}
+.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.sheet h2{flex:1;font:600 24px/1.1 "Fraunces",Georgia,serif}.bk{width:40px;font-size:30px;line-height:1;color:#0B5A49;margin-left:-10px}.x{width:44px;font-size:26px;color:#44504D;margin-right:-10px}.alone-back .x{display:none}
+p{margin-top:6px;color:#44504D}textarea{display:block;width:100%;min-height:60px;margin-top:6px;padding:11px 14px;border:2px solid #8FA39D;border-radius:20px;resize:none;field-sizing:content;max-height:132px;background:#ffffffd9;transition:border-color .2s,box-shadow .2s}
+textarea::placeholder{color:#44504D}textarea:focus{outline:0;border-color:#0B5A49;box-shadow:0 0 0 4px #45DFB155}
+.send{width:100%;min-height:52px;margin-top:8px;border-radius:27px;background:#0B5A49;color:#fff;font-size:17px;font-weight:600;transition:transform .15s,opacity .2s}.send:active{transform:scale(.97)}.send:disabled{opacity:.45}
+.mic{width:100%;min-height:52px;margin-top:8px;border-radius:26px;background:#45DFB1;color:#06392E;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s}.mic:active{transform:scale(.97)}.mic svg{width:26px;height:26px;stroke:#06392E}.mic.on{background:#F7C948}.mic span{font:inherit;color:inherit}
+.box{display:flex;flex-wrap:wrap;gap:0 8px;align-items:flex-end}.box textarea{flex:1 0 100%}
+.box.slim textarea{flex:1 1 0;width:0}.slim .mic:not(.on){width:52px;flex:none;margin-bottom:4px}.slim .mic:not(.on) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rail{display:flex;gap:10px;margin:0 -16px;padding:4px 16px 8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.rail .idea{flex:none;width:min(214px,62vw);min-height:84px;scroll-snap-align:center}
+.thing{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;margin-top:4px;padding:0 14px;border-radius:22px;background:#FFF3C4;box-shadow:inset 0 0 0 2px #F7C948;font-weight:600}.thing span{font:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.thing i{font-style:normal;font-size:20px}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.cats button{min-height:84px;padding:8px 2px;border-radius:22px;background:#ffffffb8;box-shadow:inset 0 1px 1px #fff,0 2px 8px #06392e24;font-size:14px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s}.cats button:active,.opts button:active{transform:scale(.95)}.cats svg{width:34px;height:34px;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.opts{display:grid;gap:8px;margin-top:10px}.opts p{margin:0;font-size:15px}.idea{width:100%;min-height:52px;padding:8px 16px;border-radius:20px;background:#ffffffb8;box-shadow:inset 0 1px 1px #fff,0 2px 8px #06392e1f;text-align:left;line-height:1.25;font-weight:600;overflow-wrap:anywhere;transition:transform .15s}.idea small{display:block;margin-top:2px;font:italic 500 16px/1.3 "Fraunces",Georgia,serif;color:#0B5A49}
+.bits{display:flex;flex-wrap:wrap;gap:8px}.bit{padding:0 16px;border-radius:22px;background:#ffffffb8;box-shadow:inset 0 0 0 1.5px #0B5A4966;font-weight:600}.bit[aria-pressed=true]{background:#45DFB1;box-shadow:none}
+.looks{display:flex;gap:10px;margin:0 -16px;padding:4px 16px 8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.look{flex:none;width:116px;height:136px;padding:10px;border-radius:22px;scroll-snap-align:center;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px #06392e40;transition:transform .15s}.look b{font:inherit;color:inherit;line-height:1.05;font-size:18px}.look i{display:flex;gap:5px}.look u{width:20px;height:20px;border-radius:50%}
+.idea[aria-pressed=true],.look[aria-pressed=true]{outline:3px solid #0B5A49;outline-offset:1px}
+.past{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;margin-top:8px;padding:0 4px;text-align:left;border-top:1px solid #06392e26}.past b{font:600 26px/1 "Fraunces",Georgia,serif;color:#0B5A49}.past span{flex:1}.past u{font-weight:600;color:#0B5A49;text-underline-offset:3px}
+.say:empty{display:none}.say{color:#8A1A2E}.say.ok{color:#0B5A49}.new{width:100%;margin-bottom:6px;border-radius:27px;min-height:56px;background:#45DFB1;font-size:17px;font-weight:600;color:#06392E}
 .stage{margin:12px 0 2px;padding:14px 12px 12px;border-radius:16px;background:#E4F9F1}.stage ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
 .stage li{border:0;padding:0;display:block;text-align:center;font-size:14px;color:#4A5553;position:relative}.stage li::before{content:"";display:block;width:16px;height:16px;margin:4px auto 8px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #7FA99B;position:relative;z-index:1}
 .stage li+li::after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#A9CFC1}
 .stage .did::before{background:#0F7F6B;box-shadow:none}.stage .did+li::after{background:#0F7F6B}.stage .now{font-weight:600;color:#06392E}.stage .now::before{background:#F7C948;box-shadow:0 0 0 3px #0B5A49}
 .stage p{font-size:15px;text-align:center;margin-top:8px;color:#3C4846}
 ul{list-style:none;padding:0;margin-top:14px}ul li{border-top:1px solid #DDE3E1;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
-li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#5B6664;overflow-wrap:anywhere}
+li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#44504D;overflow-wrap:anywhere}
 li b s{display:inline-block;min-width:26px;margin-right:8px;padding:0 7px;border-radius:13px;background:#0B5A49;color:#fff;font-size:14px;line-height:26px;font-weight:600;text-align:center;text-decoration:none}li time{font:inherit;color:inherit}
 .rank{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:16px;background:#0B5A49}.rank *{color:#fff}.rank>b{font:600 46px/1 "Fraunces",Georgia,serif;color:#45DFB1}.rank strong{display:block;font-weight:600}.rank small{display:block;font-size:14px;line-height:1.3;color:#E9FBF4}
 .bar{grid-column:1/-1;height:10px;margin-top:12px;border-radius:5px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:#F7C948}.all{width:100%;color:#0B5A49;font-weight:600;border-top:1px solid #DDE3E1}
 .yay .won{width:fit-content;margin:12px auto 0;padding:7px 16px;border-radius:18px;background:#F7C948;color:#06392E;font-weight:600}.yay .won.small{padding:0;background:none;color:#45DFB1}
-li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
+li span.busy{color:#8A3C04}li span.live{color:#0B5A49}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
 .hi{position:fixed;inset:0;z-index:62;overflow-y:auto;overscroll-behavior:contain;background:#0B5A49;outline:0;text-align:center;display:flex;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom))}.hi :focus-visible{outline-color:#fff}
 .hi>div{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}.hi .lem{width:min(210px,23vh)}
 .hi h2{font:600 clamp(31px,5vh,40px)/1.06 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin-top:10px;color:#fff;text-wrap:balance}.hi h2 em{font:italic 500 1em/1.06 "Fraunces",Georgia,serif;color:#45DFB1}
 .hi p{color:#E9FBF4;font-size:17px;margin-top:10px;text-wrap:balance}
 .meet{display:flex;align-items:center;gap:14px;text-align:left;margin-top:clamp(14px,2.6vh,24px)}.meet .pen{flex:none;box-shadow:0 0 0 5px #45DFB155}.meet p{margin:0;text-wrap:pretty}
-.extras{width:100%;display:grid;gap:8px;margin-top:14px}.extra{width:100%;display:grid;grid-template-columns:34px 1fr 50px;gap:0 12px;align-items:center;min-height:68px;padding:10px 14px;border-radius:16px;background:#fff;text-align:left}.sheet .extra{background:#E4F9F1}
+.extras{width:100%;display:grid;gap:8px;margin-top:14px}.extra{width:100%;display:grid;grid-template-columns:34px 1fr 50px;gap:0 12px;align-items:center;min-height:68px;padding:10px 14px;border-radius:16px;background:#fff;text-align:left}
 .extra svg{width:32px;height:32px;stroke:#B8327A;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.extra b{display:block;font-weight:600}.extra small{display:block;font-size:14px;line-height:1.3;color:#4A5553}
 .extra u{width:50px;height:30px;border-radius:15px;background:#8A9995;position:relative;transition:background .2s;text-decoration:none}.extra u::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .28s cubic-bezier(.3,1.7,.5,1)}
-.extra[aria-checked=true] u{background:#0F7F6B}.extra[aria-checked=true] u::after{transform:translateX(20px)}.sheet h3{font-weight:600;margin-top:16px}.sheet h3+.extras{margin-top:8px}
+.extra[aria-checked=true] u{background:#0F7F6B}.extra[aria-checked=true] u::after{transform:translateX(20px)}
 .wish{width:100%;display:grid;gap:8px;margin-top:clamp(12px,2.2vh,20px)}.wish button{width:100%;min-height:48px;padding:8px 16px;border-radius:16px 16px 16px 4px;background:#fff;text-align:left;font-weight:500;line-height:1.25;transition:transform .15s}.wish button:active{transform:scale(.96)}
 .hi .small{font-size:15px}.first{width:100%;min-height:54px;margin-top:clamp(12px,2.4vh,22px);border-radius:27px;background:#45DFB1;color:#06392E;font-size:17px;font-weight:600}.cook{color:#fff;margin-top:4px;padding:0 16px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .yay{position:fixed;z-index:64;left:50%;bottom:24px;translate:-50% 0;width:min(440px,100% - 24px);padding:56px 20px 18px;border-radius:24px;background:#0B5A49;color:#fff;text-align:center;box-shadow:0 14px 44px #06392e88}
@@ -69,12 +82,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
 .meet .pen{animation:ring 1.8s 1.2s ease-out infinite}@keyframes ring{from{box-shadow:0 0 0 0 #45DFB1}to{box-shadow:0 0 0 20px #45DFB100}}
 .hi.bye{transition:transform .44s cubic-bezier(.6,0,.2,1);transform:translateY(-104%)}.yay{animation:land .6s cubic-bezier(.2,1.4,.4,1)}@keyframes land{from{transform:translateY(160%)}}.tip{animation:rise .35s cubic-bezier(.2,.8,.2,1)}}</style>
 <button class="open pen" aria-label="Change this app">${PENCIL}<i hidden></i></button><button class="tip" hidden></button>
-<div class="back" hidden><div class="pack"><span class="lem" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="t"><div class="head"><h2 id="t">What should change?</h2><button class="x" aria-label="Close">×</button></div>
+<div class="mark" hidden></div>
+<div class="back" hidden><div class="pack"><span class="lem" aria-hidden="true"><s>♪</s><s>♫</s><s>♪</s></span><span class="aim">Or tap anything on the screen</span><div class="sheet" tabindex="-1" role="dialog" aria-labelledby="t"><div class="head"><button class="bk" aria-label="Back" hidden>‹</button><h2 id="t">What should change?</h2><button class="x" aria-label="Close">×</button></div>
 <button class="new" hidden>Update to your new version</button>
 <div class="stage" role="status" hidden><ol><li>Got it</li><li>Building</li><li>Testing</li><li>Live</li></ol><p></p></div>
+<button class="thing" hidden><span></span><i aria-hidden="true">×</i></button>
+<div class="box"><textarea maxlength="2000" rows="1" aria-label="What should change?"></textarea>
 <button class="mic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span>Tap and say it</span></button>
-<textarea maxlength="2000" aria-label="What should change?"></textarea>
-<button class="send" disabled>Make it happen</button><p class="say" role="status"></p><div class="ideas" hidden><h3>Or start from an idea</h3><div></div><button class="others">Show me others</button></div><div class="rank" hidden><b></b><div><strong></strong><small></small></div><div class="bar" aria-hidden="true"><i></i></div></div><div class="mine" hidden><h3>Your extras</h3><div class="extras"></div></div><ul></ul><button class="all" hidden></button></div></div></div>
+<button class="send" disabled hidden>Make it happen</button></div><p class="say" role="status"></p>
+<div class="cats"></div><div class="opts" hidden></div><button class="past" hidden><b></b><span></span><u>See more</u></button>
+<div class="log" hidden><div class="rank" hidden><b></b><div><strong></strong><small></small></div><div class="bar" aria-hidden="true"><i></i></div></div><ul></ul><button class="all" hidden></button></div></div></div></div>
 <div class="hi" role="dialog" aria-modal="true" aria-labelledby="hi-t" tabindex="-1" hidden><div><span class="lem" role="img" aria-label="A lemon in sunglasses, playing the trumpet"><s>♪</s><s>♫</s><s>♪</s></span>
 <h2 id="hi-t" data-step="1">Welcome to your <em>personal version</em> of Plant Jammer</h2><p class="text" data-step="1">This one is yours. If you want it different, just say so.</p>
 <p class="gift" data-step="1">And you get something right away. Keep these extras on, or switch them off.</p><div class="extras" data-step="1"></div><button class="first next" data-step="1">Next: make it yours</button>
@@ -137,7 +154,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   // The change is in the page you are looking at: this is the moment to celebrate.
   function reveal(c, many = 1) {
     const n = c.kind === "undo" ? 0 : c.n ?? 0, r = rank(n), up = n > 0 && r.from > n - many, undo = c.kind === "undo", first = !undo && (n ? n === 1 : !store.get(FIRST)), box = $(".yay"); if (!undo) store.set(FIRST, "1");
-    box.querySelector("h2").textContent = undo ? "Back to how it was" : first ? "Your first change is live!" : n ? `Change number ${n} is live!` : "It’s live!"; box.querySelector("p").textContent = undo ? c.text : c.note || c.text; box.hidden = false;
+    box.querySelector("h2").textContent = undo ? "Back to how it was" : first ? "Your first change is live!" : n ? `Change number ${n} is live!` : "It’s live!"; box.querySelector("p").textContent = undo ? brief(c.text) : c.note || brief(c.text); box.hidden = false;
     const won = box.querySelector(".won"); won.hidden = !n; won.classList.toggle("small", !up); won.textContent = up ? `New rank: ${r.name}` : r.more;
     if (!undo) for (const wait of up ? [350, 900, 1500, 2100, 2700] : [350, 900]) setTimeout(() => { if (!box.hidden) blow(box.querySelector(".lem"), { n: 90, power: 19, way: -Math.PI / 2 + (wait % 200 ? -.3 : .25), wide: .9 }); }, wait);
     setTimeout(() => { box.hidden = true; }, 12000);
@@ -148,7 +165,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     const box = $(".yay"); box.querySelector("h2").textContent = "Updated"; box.querySelector("p").textContent = was !== core && news || "You’re on the newest version."; box.querySelector(".won").hidden = true; box.hidden = false; setTimeout(() => { box.hidden = true; }, 12000);
   }
   function show({ changes, build: live }) {
-    const asked = changes.filter(c => c.kind !== "undo" && (busy(c) || c.status === "live")).map(c => c.text + " " + c.note).join("\n"); if (asked !== wished) { wished = asked; suggest(); }
+    const asked = changes.filter(c => c.kind !== "undo" && (busy(c) || c.status === "live")).map(c => brief(c.text) + " " + c.note).join("\n"); if (asked !== wished) { wished = asked; if (!worn) suggest(); }
     const newer = !!live && !!build && live !== build, mine = changes.findIndex(c => c.id === build), done = []; let ready = null;
     changes.forEach((c, i) => {
       if (busy(c)) return watched.add(c.id); if (!watched.has(c.id)) return;
@@ -172,13 +189,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     if (log) log = [...changes, ...log.filter(c => !changes.some(x => x.id === c.id))]; const rows = log ?? changes;
     $(".all").hidden = !!log || !made || rows.filter(c => c.n).length >= made; $(".all").textContent = `See all ${made} changes`;
     $("ul").replaceChildren(...rows.map(c => {
-      const li = document.createElement("li"), what = document.createElement("b"), how = document.createElement("span"), act = (name, text, label, fn) => { const b = document.createElement("button"); b.className = name; b.textContent = text; b.setAttribute("aria-label", label + c.text); b.onclick = fn; li.append(b); };
-      what.textContent = c.kind === "undo" ? "Undo: " + c.text : c.text; if (c.n) { const s = document.createElement("s"); s.textContent = c.n; s.setAttribute("aria-label", `Change ${c.n}:`); what.prepend(s); } how.textContent = WORDS[c.status] + (c.at && !busy(c) ? ` ${new Date(c.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "") + (c.note ? ". " + c.note : "");
+      const li = document.createElement("li"), what = document.createElement("b"), how = document.createElement("span"), act = (name, text, label, fn) => { const b = document.createElement("button"); b.className = name; b.textContent = text; b.setAttribute("aria-label", label + brief(c.text)); b.onclick = fn; li.append(b); };
+      const words = brief(c.text); what.textContent = c.kind === "undo" ? "Undo: " + words : words; if (c.n) { const s = document.createElement("s"); s.textContent = c.n; s.setAttribute("aria-label", `Change ${c.n}:`); what.prepend(s); } how.textContent = WORDS[c.status] + (c.at && !busy(c) ? ` ${new Date(c.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "") + (c.note ? ". " + c.note : "");
       how.className = busy(c) ? "busy" : c.status; li.append(what);
       if (c.undoable && !now) act("undo", "Undo", "Undo: ", () => send({ undo: c.id }));
-      else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { hush(true); fill(c.text); $("textarea").focus(); });
+      else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { hush(true); begin(brief(c.text)); go("main"); $("textarea").focus(); });
       li.append(how); return li;
     }));
+    $(".past b").textContent = made || ""; $(".past span").textContent = made ? (made === 1 ? "change" : "changes") + " made" : "Earlier wishes"; tell();
     return !!now;
   }
   async function look() {
@@ -188,6 +206,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     clearTimeout(timer); if (next && !document.hidden) timer = setTimeout(look, next);
   }
   $(".all").onclick = async () => { $(".all").disabled = true; try { const all = await call(null, "?log=1"); log = all.changes; show(all); } catch (e) { say(e.out ? e.message : "The log didn't come through. Try again.", e.out); } $(".all").disabled = false; };
+  const slim = () => $(".box").classList.toggle("slim", !alone && (view !== "main" || !!thing || !!$("textarea").value.trim()));
+  const ready = () => { const empty = !$("textarea").value.trim(); $(".send").disabled = sending || empty; $(".send").hidden = empty; slim(); };
   const fill = text => { $("textarea").value = text; $("textarea").dispatchEvent(new Event("input")); };
   // Talking is easier than typing on a phone. The phone turns the words into text, and they land in the box, to read before they go.
   const Ear = window.SpeechRecognition ?? window.webkitSpeechRecognition; let ear = null, deaf = !Ear;
@@ -207,28 +227,88 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     };
     try { e.start(); ear = e; heard(); } catch { deaf = true; typed(); }
   }
-  // Ideas that fit this person: what the app doesn't have yet, what is picked right now, the phone's language. What was asked for already stays away.
-  let round = 0, wished = "", idea = "";
-  function ideas() {
-    const app = window.PlantJammer, s = app?.state?.(), has = new Set((app?.ingredients ?? []).map(x => x.name.toLowerCase())), ids = new Set((app?.ingredients ?? []).map(x => x.id)), plants = !["egg", "butter", "feta"].some(id => ids.has(id));
-    const last = s?.picks?.at(-1)?.name.toLowerCase(), dish = s?.page === "recipe" && s.recipe?.real ? s.recipe.name.toLowerCase() : "", tongue = (navigator.languages ?? []).find(l => !/^(en|de)\b/i.test(l)); let speaks = ""; try { speaks = tongue ? new Intl.DisplayNames("en", { type: "language" }).of(tongue.split("-")[0]) : ""; } catch {}
-    const free = (...l) => l.filter(([, done]) => !done.test(wished)).map(([text]) => text);
-    return [
-      ["Ingredients", [...(last ? [`Add three more things that go well with ${last}`] : []), ...["Smoked tofu", ...(plants ? [] : ["Halloumi"]), "Harissa", "Jackfruit", "Sauerkraut", "Dates", ...(plants ? [] : ["Burrata"]), "Gochujang", "Seitan"].filter(n => !has.has(n.toLowerCase()) && !wished.toLowerCase().includes(n.toLowerCase())).map(n => `Add ${n.toLowerCase()} to the ingredients`)]],
-      ["Words", free(...(speaks ? [[`Write the recipes in ${speaks}`, new RegExp(speaks, "i")]] : []), ["Explain each step as if I’ve never cooked before", /never cooked|beginner/i], ["Make the steps shorter", /short/i], ["Write the recipes like a cheerful Italian grandmother", /grandm/i])],
-      ["Looks", free(["Make the text in the recipes bigger", /bigger|larger/i], ["Give it a dark look for the evening", /dark/i], ["Use warmer colours, like a summer evening", /colou?r|summer/i])],
-      ["Something new", free([dish ? `Let me save this ${dish} and find it again` : "Let me save the recipes I like", /\bsave|favou?rite/i], ["Make a shopping list of what I don’t have", /shopping/i], ["Put a timer on the steps that need one", /timer/i], ["Ask how many people are eating, and give amounts", /how many|people|amount/i])],
-    ].filter(([, list]) => list.length);
+  // What the panel shows: main, one of the four kinds of ideas, or the log. The box stays on top, except over the log.
+  const KINDS = {
+    looks: ["Looks", "A whole new look", "#B8327A", '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9.5" r="1.3"/><circle cx="14" cy="8" r="1.3"/><circle cx="16.5" cy="12.5" r="1.3"/><path d="M12 21c-2-2 1-3.500-1-5.500s-4 0-6.500-1"/>'],
+    words: ["Words", "Who is talking?", "#0F8571", '<path d="M4 5h16v11h-9l-4.500 4v-4H4z"/><path d="M8 9h8M8 12h5"/>'],
+    food: ["Ingredients", "What’s missing?", "#D9620B", '<path d="M12 21C6 18 5 11 8 8c1.500-1.500 3-1 4 0 1-1 2.500-1.500 4 0 3 3 2 10-4 13z"/><path d="M12 8c0-3 1.500-5 4-5"/>'],
+    more: ["Something new", "Teach it a new trick", "#E0445C", '<path d="M12 3l2.300 6.200L21 12l-6.700 2.800L12 21l-2.300-6.200L3 12l6.700-2.800z"/>'],
+  };
+  // Each look can be tried on: its css goes over the live app while the panel is open. What was seen goes along with the wish.
+  const LOOKS = [
+    ["Night market", "dark violet, hot pink light and icons that glow", ["#150F2B", "#FF5FA8", "#6FF2C2"], "600 18px 'Fraunces',serif", ":root{--mint:#FF5FA8;--pale:#2B2150;--deep:#5B2FD0;--teal:#8BF0E0;--ink:#F6F0FF;--soft:#C3B8E6;--c0:#6FF2C2;--c1:#FF8D9C;--c2:#F29BFF;--c3:#FFB35C}body,.t,.picks,.tile,.alt,.dishp,select,.find input,.add.pick{background-color:#150F2B!important}#start h2,#start-all,.alt b,.t.good small,.steps li:before{color:#8BF0E0!important}#start-grid button,.others,.add,.alt,.tile,.add.pick svg{color:#F6F0FF}#start-grid button,.tile{box-shadow:0 0 0 1.5px #FF5FA8,0 0 16px #FF5FA866}.t.low{background:#1D1638}.t.bad small,.duo.bad{color:#FF9AAA}.none{color:#C3B8E6}.also,.near,.t.wild{color:#221440}.ring .bed{fill:#2B2150}.ring .hub{fill:#150F2B}.ring .bed,.ring .lv{stroke:#150F2B}.ring .ico{color:#F6F0FF}.p,.p svg,.add.pick[aria-pressed=true],.add.pick[aria-pressed=true] svg{color:#22103C!important}.add.pick[aria-pressed=true]{background:#FF5FA8!important}"],
+    ["Grandma’s cookbook", "old paper, gingham and handwriting", ["#FBF1DC", "#C8402F", "#5B7B3A"], "italic 500 18px 'Fraunces',serif", ":root{--mint:#F3B9A7;--pale:#F7E4C8;--deep:#9A2F22;--teal:#7A5A2E;--ink:#3B2618;--soft:#6F5744;--c0:#4F7331;--c1:#B3372A;--c2:#8A3F6B;--c3:#B0601A}body,.t,.picks,.tile,.alt,.sheet{background-color:#FBF1DC!important}body{font-family:Georgia,serif}.bar,.cols,.counter,.steps3{background:repeating-linear-gradient(0deg,#c8402f40 0 11px,#0000 11px 22px),repeating-linear-gradient(90deg,#c8402f40 0 11px,#0000 11px 22px),#FDE9DC!important;color:#3B2618!important}.recipe .steps3 *{color:#3B2618}#start h2,#cook h2,.steps h3,.say{font-family:'Fraunces',serif!important;font-style:italic;font-weight:600}#start-grid button,.tile,.alt{border:1.5px dashed #9A2F22;border-radius:6px;color:#3B2618}.t.low{background:#F4E8D0!important}.t.good{background:#F7E4C8!important}.hero{border-block:6px double #F3B9A7}"],
+    ["Comic book", "thick black lines, bright yellow and POW", ["#FFE14A", "#111111", "#E5262B"], "900 19px 'Arial Black',Impact,sans-serif", ":root{--mint:#FFD91F;--pale:#FFF2A8;--deep:#1638D6;--teal:#C4161C;--ink:#111;--soft:#444;--c0:#0B8A3E;--c1:#D9161C;--c2:#8B1FC9;--c3:#D9590B}#start h2,#cook h2,.steps h3,.cols span,.cta{font-family:'Arial Black',Impact,sans-serif!important;text-transform:uppercase;font-style:normal!important;letter-spacing:-.03em!important}#start h2{font-size:29px;transform:rotate(-2deg);color:#111}#cook .hero h2{font-size:36px}#start-grid button,.tile,.p,.alt,.cta,.add{border:3px solid #111!important;border-radius:8px!important;box-shadow:4px 4px 0 #111!important;color:#111}.cta{color:#fff}.bar,.picks,.dishp{border-bottom:4px solid #111}body{background:radial-gradient(#1638d62e 1.5px,#0000 1.6px) 0 0/9px 9px,#fff}svg *{stroke-width:2.6px}.steps li:before{background:#D9161C;color:#fff;border-radius:8px}"],
+    ["Drawn by the kids", "crayons, wobbly boxes and sunshine", ["#BFE8FF", "#FF7A45", "#FFD64D"], "700 19px 'Chalkboard SE','Comic Sans MS',cursive", ":root{--mint:#8ED6FF;--pale:#FFF1B3;--deep:#C93C1B;--teal:#1667A8;--ink:#26324A;--soft:#4D5A75;--c0:#2C9A3F;--c1:#E23B5A;--c2:#9440C9;--c3:#DD6A00}body,button,input,select,#start h2,#cook h2,.steps h3,#cook .hero h2,.alt b,.alt em,#cook .hero h2 em{font-family:'Chalkboard SE','Comic Sans MS',cursive!important}#start-grid button,.tile,.alt,.p,.add{border:3px solid #26324A;border-radius:38px 22px 44px 18px/20px 40px 24px 42px!important;color:#26324A}#start-grid button:nth-child(odd),.tile:nth-child(odd){transform:rotate(-1.800deg);background:#D9F5C9}#start-grid button:nth-child(3n){transform:rotate(1.500deg);background:#FFD9E4}.bar{border-bottom:5px dotted #FFD64D}#start h2{transform:rotate(-2deg)}svg *{stroke-width:2.8px}"],
+    ["Poster", "white space, huge letters and one red", ["#FFFFFF", "#111111", "#E2231A"], "800 19px Helvetica,Arial,sans-serif", ":root{--mint:#fff;--pale:#F1F1F1;--deep:#C9160E;--teal:#C9160E;--ink:#111;--soft:#555;--c0:#111;--c1:#C9160E;--c2:#555;--c3:#C9160E}body,button,input,select,#start h2,#cook h2,#cook .hero h2,.alt b,.alt em,#cook .hero h2 em{font-family:Helvetica,Arial,sans-serif!important;font-style:normal!important;letter-spacing:-.03em}#start h2{text-align:left;font-size:58px;line-height:.9;font-weight:800;color:#111}#start p{text-align:left;margin-left:0}#start-grid{gap:2px}#start-grid button,.tile,.p,.alt,.add,.cta,.also,.picks .none{border-radius:0!important}#start-grid button,.tile{background:#F1F1F1;color:#111}.bar,.steps3,.cols{border-bottom:3px solid #111;color:#111!important}.recipe .steps3 *{color:#fff}.recipe .steps3{background:#111}.p{background:#111;color:#fff}.p svg{color:#fff}#cook .hero h2{font-size:60px;font-weight:800;line-height:.88}.ring .lv{fill:#C9160E}.ring .bed{fill:#eee}.ring .ico{color:#fff}"],
+  ];
+  const VOICES = [
+    ["Cook with my kids", "“Your job: count ten peas into the bowl!”", "Turn the recipes into something I do with my children: in every step a job for a small child, easy words, and something to guess, count, smell or taste together. Hot and sharp things stay with the grown-up.", /kids|child/i],
+    ["Italian grandmother", "“Garlic first, amore. Always garlic first.”", "Write the recipes like a warm Italian grandmother", /grandm/i],
+    ["Football commentator", "“And the onion goes in! What a move!”", "Write the recipes like an excited football commentator", /football/i],
+    ["My first time cooking", "“Medium heat is the middle of the dial.”", "Explain each step as if I’ve never cooked before", /never cooked/i],
+  ];
+  let view = "main", wished = "", ideas = {}, thing = null, worn = null, bits = [];
+  const app = () => window.PlantJammer, now = () => app()?.state?.(), make = (tag, name, text) => Object.assign(document.createElement(tag), { className: name, textContent: text ?? "" });
+  // An idea goes into the box, so it can still be changed. Another idea of the same kind takes its place; the rest and his own words stay.
+  function put(kind, text, from) { if (sending) return; hush(true); const is = $("textarea").value.trim(), old = ideas[kind]; ideas[kind] = text; fill(old && is.includes(old) ? is.replace(old, () => text).replace(/\n{2,}/g, "\n").trim() : [is, text].filter(Boolean).join("\n")); root.querySelectorAll(".idea,.look").forEach(x => x.setAttribute("aria-pressed", x === from)); say(""); }
+  const card = (kind, title, text, quote) => { const b = make("button", "idea", title); if (quote) b.append(make("small", "", quote)); b.setAttribute("aria-pressed", text === ideas[kind]); b.onclick = () => { if (kind === "food") { bits = []; root.querySelectorAll(".bit").forEach(x => x.setAttribute("aria-pressed", false)); } put(kind, text, b); }; return b; };
+  const ask = l => `Give the whole app a new look: ${l[0]}. ${l[1][0].toUpperCase() + l[1].slice(1)}.`;
+  // The look over the live app. null: back to how it was.
+  function wear(l) { worn = l; dress(l); }
+  function dress(l) { document.getElementById("look-on-trial")?.remove(); if (l) document.head.append(Object.assign(document.createElement("style"), { id: "look-on-trial", textContent: l[4] })); }
+  const OPTS = {
+    looks: () => { const row = make("div", "looks"); row.append(...LOOKS.map(l => { const b = make("button", "look"), dots = make("i"); b.style.cssText = `background:${l[2][0]};color:${l[0] === "Night market" ? "#fff" : "#111"};font:${l[3]}`; b.append(make("b", "", l[0]), dots); for (const c of l[2]) { const u = make("u"); u.style.cssText = `background:${c};box-shadow:0 0 0 1px #8888`; dots.append(u); } b.setAttribute("aria-pressed", worn === l); b.onclick = () => { if (sending) return; wear(l); put("looks", ask(l), b); confetti(...middle(b), { n: 24, power: 9, wide: 1.2 }); }; return b; })); return [make("p", "", "Tap one to try it on."), row]; },
+    words: () => { let tongue = ""; try { const l = (navigator.languages ?? []).find(l => !/^(en|de)\b/i.test(l)); tongue = l ? new Intl.DisplayNames("en", { type: "language" }).of(l.split("-")[0]) : ""; } catch {} return [...VOICES, ...(tongue ? [[`In ${tongue}`, "", `Write the recipes in ${tongue}`, new RegExp(tongue, "i")]] : [])].filter(v => !v[3].test(wished)).map(v => card("words", v[0], v[2], v[1])); },
+    food: () => {
+      const list = app()?.ingredients ?? [], has = new Set(list.map(x => x.name.toLowerCase())), plants = !["egg", "butter", "feta"].some(id => list.some(x => x.id === id)), last = now()?.picks?.at(-1)?.name.toLowerCase(), row = make("div", "bits");
+      row.append(...["Smoked tofu", ...(plants ? [] : ["Halloumi", "Burrata", "Salmon"]), "Harissa", "Jackfruit", "Sauerkraut", "Dates", "Gochujang", "Seitan", "Pasta"].filter(n => !has.has(n.toLowerCase()) && !wished.toLowerCase().includes(n.toLowerCase())).map(n => { const b = make("button", "bit", n), low = n.toLowerCase(); b.setAttribute("aria-pressed", bits.includes(low)); b.onclick = () => { if (sending) return; bits = bits.includes(low) ? bits.filter(x => x !== low) : [...bits, low]; b.setAttribute("aria-pressed", bits.includes(low)); put("food", bits.length ? `Add ${bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " : ""}${bits.at(-1)} to the ingredients` : ""); }; return b; }));
+      return [make("p", "", "Tap as many as you like."), row, ...(last ? [card("food", `More things that go with ${last}`, `Add three more ingredients that go well with ${last}`)] : [])];
+    },
+    more: () => { const s = now(), dish = s?.page === "recipe" && s.recipe?.real ? s.recipe.name.toLowerCase() : ""; return [[dish ? `Let me save this ${dish} and find it again` : "Let me save the recipes I like", /\bsave|favou?rite/i], ["Make a shopping list of what I don’t have", /shopping/i], ["Put a timer on the steps that need one", /timer/i], ["Ask how many people are eating, and give amounts", /how many|amount/i]].filter(([, done]) => !done.test(wished)).map(([t]) => card("more", t, t)); },
+  };
+  function suggest() { const list = thing ? thing.ideas.map(t => card("thing", t, t)) : OPTS[view]?.() ?? []; $(".opts").hidden = !list.length || view === "log"; const rail = make("div", "rail"), cards = list.filter(x => x.matches(".idea")); rail.append(...cards); $(".opts").replaceChildren(...list.filter(x => !cards.includes(x)), ...(cards.length ? [rail] : [])); }
+  function go(to) {
+    view = to; const main = to === "main", past = to === "log"; $("#t").textContent = KINDS[to]?.[1] ?? (past ? "Your changes" : "What should change?"); $(".bk").hidden = main || !!alone; $(".box").hidden = past && !alone; $(".log").hidden = !past && !alone; $(".cats").hidden = !main || !!thing || !!alone; $(".past").classList.toggle("off", !main || !!alone); if (past) { hush(true); say(""); } suggest(); tell(); slim(); $(".sheet").scrollTop = 0;
   }
-  function suggest() {
-    if (alone) return; const sets = ideas(); $(".ideas").hidden = !sets.length; $(".others").hidden = !sets.some(([, l]) => l.length > 1);
-    $(".ideas div").replaceChildren(...sets.map(([kind, list]) => {
-      const text = list[round % list.length], b = document.createElement("button"), k = document.createElement("small"); b.className = "idea"; k.textContent = kind; b.append(k, text); b.setAttribute("aria-pressed", "false");
-      // It goes into the box, so it can still be changed. Another idea takes its place; his own words stay.
-      b.onclick = () => { if (sending) return; hush(true); const now = $("textarea").value.trim(), own = idea && now.endsWith(idea) ? now.slice(0, -idea.length).trim() : now; idea = text; fill([own, text].filter(Boolean).join("\n")); root.querySelectorAll(".idea").forEach(x => x.setAttribute("aria-pressed", x === b)); say("Change the words if you like, then make it happen.", null, true); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }; return b;
-    }));
+  const tell = () => { $(".past").hidden = $(".past").classList.contains("off") || !$("ul").children.length; $(".aim").hidden = view === "log" || !!thing; };
+  $(".cats").append(...Object.entries(KINDS).map(([id, [name, , hue, art]]) => { const b = document.createElement("button"); b.innerHTML = `<svg viewBox="0 0 24 24" style="stroke:${hue}" aria-hidden="true">${art}</svg>`; b.append(name); b.dataset.go = id; b.onclick = () => { go(id); $(".sheet").focus({ preventScroll: true }); }; return b; }));
+  $(".bk").onclick = () => { go("main"); $(".sheet").focus({ preventScroll: true }); }; $(".past").onclick = () => { go("log"); $(".sheet").focus({ preventScroll: true }); };
+
+  // While the panel is open, a tap on the app chooses what to talk about. Nothing in the app itself reacts to it.
+  const editing = () => html.classList.contains("editing"), short = t => t.replace(/[\u00AD\n\s]+/g, m => m === "\u00AD" ? "" : " ").trim().slice(0, 44);
+  const PARTS = [
+    [".t,#start-grid button,.p,.tile,.uses li,.add,.chip,.duo", e => { const n = short((e.querySelector("b,span") ?? e).textContent), low = n.toLowerCase(); return [n, `the ingredient “${n}”`, [`Never show me ${low}`, `Keep ${low} at the top, I always have it`, `Tell me how to choose and store ${low}`]]; }],
+    [".steps li", e => { const n = short(e.querySelector("h3")?.textContent ?? "step"); return [n, `the step “${n}” in the recipe`, ["Give a small child a job in this step", "Put a timer on this", "Explain this as if I’ve never cooked before"]]; }],
+    [".ring", () => ["The flavour wheel", "the flavour wheel", ["Explain this so a child gets it", "Let me tap a taste to get more of it", "Make it more colourful"]]],
+    [".hero,.alt", e => { const n = short((e.querySelector("h2,b") ?? e).firstChild?.textContent ?? "dish"); return [n, `the dish “${n}”`, ["Let me save this dish and find it again", "Give the dishes funny names", "Show how many people it feeds"]]; }],
+    [".logo", () => ["The lemon", "the lemon logo", ["Make the lemon dance when I tap it", "Draw me another mascot", "Put my name next to it"]]],
+    [".cols", () => ["The column names", "the names of the four columns", ["Give the columns funnier names", "Make the names bigger", "Explain a column when I tap its name"]]],
+    ["button,select,input", e => { const n = short(e.getAttribute("aria-label") || e.textContent || "button"); return [n, `the button “${n}”`, ["Make this bigger", "Change the colour of this", "Hide this"]]; }],
+    ["h1,h2,h3,p,li,small,footer,[data-slot]>*", e => { const n = short(e.textContent); return [n, `the text “${n}”`, ["Say this in a funnier way", "Make this bigger", "Hide this"]]; }],
+  ];
+  function place() { const m = $(".mark"), e = thing?.el; m.hidden = !e?.isConnected || !e.getClientRects().length; if (m.hidden) return; const r = e.getBoundingClientRect(); m.style.cssText = `left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px`; }
+  // Another thing: the ideas for the last one go, his own words stay.
+  function drop() { const t = $("textarea"), left = Object.values(ideas).filter(Boolean).reduce((v, i) => v.replace(i, ""), t.value).replace(/\n{2,}/g, "\n").trim(); left !== t.value.trim() ? fill(left) : draft(); ideas = {}; bits = []; wear(null); }
+  function choose(el) {
+    hush(true); let hit = null, tells = null; for (const [css, fn] of PARTS) if ((hit = el?.closest?.(css))) { tells = fn; break; }
+    const [name, about, ideas] = hit ? tells(hit) : el ? ["This page", "the whole page", ["Make this page calmer", "Make everything here bigger", "Put the most important thing first"]] : [];
+    thing = el ? { el: hit, name, about: about + ` on the ${now()?.page ?? "pick"} page`, ideas } : null; drop();
+    $(".thing").hidden = !thing; $(".thing span").textContent = name ?? ""; $(".thing").setAttribute("aria-label", `About ${name}. Tap to let go`); place(); go("main"); if (thing) { $(".thing").focus({ preventScroll: true }); confetti(...middle($(".thing")), { n: 12, power: 6, wide: 1.4 }); }
   }
-  $(".mic").onclick = listen; $(".others").onclick = () => { round++; suggest(); };
+  $(".thing").onclick = () => { choose(null); $(".sheet").focus({ preventScroll: true }); };
+  addEventListener("click", e => { if (!editing() || e.composedPath().includes(host)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!sending) choose(FIELDS().find(f => { if (!e.target.contains(f)) return false; const r = f.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }) ?? e.target); }, true);
+  // A list or a search field would open before the click comes, so a tap goes through it and the keys don't reach it.
+  const FIELDS = () => [...document.querySelectorAll("select,input")].filter(f => f.getClientRects().length);
+  addEventListener("keydown", e => { if (!editing() || e.composedPath().includes(host) || /^(Tab|Escape)$/.test(e.key)) return; e.stopImmediatePropagation(); if (e.target.matches?.("select,input")) { e.preventDefault(); if (/^(Enter| )$/.test(e.key) && !sending) choose(e.target); } }, true);
+  for (const on of ["scroll", "resize"]) addEventListener(on, () => { if (thing) place(); }, { capture: true, passive: true });
+  // What goes out: what was tapped, the words, and the look he had on.
+  const BRACKET = /\n\n\[[\s\S]*$/, brief = t => t.replace(BRACKET, "");
+  // Kept for next time, with what it's about: after a reload nothing is chosen any more.
+  const draft = () => { const v = $("textarea").value; store.set(DRAFT, v.trim() ? about(v) : null); };
+  const about = text => thing ? `${thing.about[0].toUpperCase() + thing.about.slice(1)}: ${text}` : text;
+  function whole(text) { const said = about(text), seen = worn && text.includes(worn[0]) ? `\n\n[This look was tried on in the app, and it was liked. Start from its css and finish it on every page: ${worn[4]}]` : ""; return (said + (said.length + seen.length <= 2000 ? seen : "")).slice(0, 2000); }
+  $(".mic").onclick = listen;
   // His words fold up into a note and fly into the lemon, who plays them on.
   function fly(text) {
     const lem = $(".pack .lem"); if (calm.matches || alone || !lem.animate) return;
@@ -236,15 +316,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     const r = note.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height / 2;
     note.animate([{ transform: "none" }, { transform: `translate(${dx * .25 + 30}px,${dy * .5 - 40}px) rotate(7deg) scale(.9)`, offset: .45 }, { transform: `translate(${dx}px,${dy}px) rotate(-20deg) scale(.08)`, opacity: .6 }], { duration: 720, easing: "cubic-bezier(.5,0,.3,1)" }).finished.catch(() => {}).then(() => { note.remove(); blow(lem, { n: 46, power: 12, way: -.8, wide: .8 }); });
   }
-  async function send(what) {
+  async function send(what, typed = what.text) {
     if (sending) return; hush(true); sending = true; $(".send").disabled = true; say("");
     const key = JSON.stringify(what); if (from !== key) { from = key; request = crypto.randomUUID(); } // the same request twice is one change
     const s = window.PlantJammer?.state?.();
     try {
       await call({ request, ...what, ...(what.text ? { about: { page: s?.page ?? "", picks: (s?.picks ?? []).map(x => x.name).slice(0, 30), dish: s?.recipe?.title ?? "" } } : {}) });
-      from = null; watched.add(request); keep(); if (what.text) { fly(what.text); if ($("textarea").value.trim() === what.text) { $("textarea").value = ""; store.set(DRAFT, null); } $("textarea").blur(); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
-    } catch (e) { say(e instanceof TypeError ? "No connection. Your words are still here." : e.message, e.out); sending = false; $(".send").disabled = !$("textarea").value.trim(); return; }
-    sending = false; $(".send").disabled = !$("textarea").value.trim(); look();
+      from = null; watched.add(request); keep(); if (what.text) { fly(typed); const same = $("textarea").value.trim() === typed; ideas = {}; choose(null); if (same) { $("textarea").value = ""; store.set(DRAFT, null); } ready(); $("textarea").blur(); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
+    } catch (e) { say(e instanceof TypeError ? "No connection. Your words are still here." : e.message, e.out); sending = false; ready(); return; }
+    sending = false; ready(); look();
   }
   // The empty box types out wishes, so you see what you can ask for.
   function hints() {
@@ -254,20 +334,30 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   const others = () => [...document.body.children].filter(e => e !== host && e.tagName !== "SCRIPT"), locks = [];
   const lock = () => locks.push(others().map(e => [e, e.inert, e.inert = true])), unlock = () => locks.pop()?.forEach(([e, was]) => { e.inert = was; });
   const fit = () => { const v = window.visualViewport, b = $(".back"); if (alone || !v) return; b.style.top = v.offsetTop + "px"; b.style.bottom = "auto"; b.style.height = v.height + "px"; }; // the sheet stays above the keyboard
-  function open(text) {
+  let drawn = false;
+  // A fresh start with these words. If a look is in them, it comes back on.
+  function begin(text) { ideas = {}; bits = []; thing = null; $(".thing").hidden = true; const l = alone ? null : LOOKS.find(l => text.includes(ask(l))); wear(l); if (l) ideas.looks = ask(l); fill(text); place(); }
+  function open(text, past) {
     if (!$(".back").hidden) return; if (!alone) confetti(...middle($(".open")), { n: 26, power: 9, way: -1.05, wide: .9 });
-    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; lock(); fit(); hints(); suggest(); say(""); fill(typeof text === "string" ? text : $("textarea").value || (store.get(DRAFT) ?? "")); look(); if (!alone) $(typeof text === "string" ? "textarea" : ".sheet").focus({ preventScroll: true }); // no keyboard yet: it would cover the ideas
+    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; fit(); hints(); say(""); if (typeof text === "string" || !$("textarea").value.trim()) begin(typeof text === "string" ? text : store.get(DRAFT) ?? ""); else dress(worn); go(past ? "log" : "main"); look();
+    if (alone) return; html.classList.add("editing"); place(); if (!drawn && app()) { drawn = true; app().onDraw(() => { if (thing) requestAnimationFrame(place); }); }
+    $(typeof text === "string" ? "textarea" : ".sheet").focus({ preventScroll: true }); // no keyboard yet: it would cover the ideas
   }
-  function close() { hush(true); clearInterval(hint); $(".back").hidden = true; $(".open").hidden = false; unlock(); $(".open").focus({ preventScroll: true }); look(); }
+  function close() { hush(true); clearInterval(hint); html.classList.remove("editing"); dress(null); $(".mark").hidden = true; $(".back").hidden = true; $(".open").hidden = false; $(".open").focus({ preventScroll: true }); look(); }
 
   // A switch works at once: the app behind it is drawn again.
-  const switches = () => root.querySelectorAll(".extra").forEach(b => b.setAttribute("aria-checked", PlantJammerExtras.on(b.dataset.id)));
+  const switches = () => [...root.querySelectorAll(".extra"), ...document.querySelectorAll("#settings [data-extra]")].forEach(b => b.setAttribute("aria-checked", PlantJammerExtras.on(b.dataset.id ?? b.dataset.extra)));
   for (const box of root.querySelectorAll(".extras")) box.append(...extras.map(x => {
     const b = document.createElement("button"), text = document.createElement("span"), name = document.createElement("b"), about = document.createElement("small"); b.className = "extra"; b.dataset.id = x.id; b.setAttribute("role", "switch"); b.setAttribute("aria-label", x.name);
     b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${x.icon}</svg>`; name.textContent = x.name; about.textContent = x.about; text.append(name, about); b.append(text, document.createElement("u"));
     b.onclick = () => { const on = !PlantJammerExtras.on(x.id); PlantJammerExtras.set(x.id, on); switches(); if (on) confetti(...middle(b.lastChild), { n: 18, power: 7, wide: 1.4 }); }; return b;
   }));
-  if (extras.length) { switches(); $(".mine").hidden = !!alone; }
+  // After the welcome they live in the settings, with the language and the filters.
+  const tune = document.getElementById("tunebox");
+  if (extras.length && tune && !alone) {
+    const box = make("div"); box.id = "settings"; box.setAttribute("data-as-is", ""); box.append(make("b", "", "Your extras"), ...extras.map(x => { const b = make("button", "wild-switch"), text = make("span", "", x.name); text.append(make("small", "", x.about)); b.append(text, make("i")); b.dataset.extra = x.id; b.setAttribute("role", "switch"); b.setAttribute("aria-label", x.name); b.onclick = () => { PlantJammerExtras.set(x.id, !PlantJammerExtras.on(x.id)); switches(); }; return b; })); tune.append(box);
+  }
+  if (extras.length) switches();
   // With extras the welcome has two steps: what you get, and how to ask for more. Without, it's all on one.
   const step = n => { root.querySelectorAll(".hi [data-step]").forEach(e => { e.hidden = extras.length ? +e.dataset.step !== n : e.matches(".gift,.extras,.next,.more"); }); $(".hi").scrollTop = 0; };
   $(".next").onclick = () => { step(2); $(".hi").focus({ preventScroll: true }); blow($(".hi .lem"), { n: 50, power: 13, way: -1.3, wide: 1 }); };
@@ -289,15 +379,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   $(".go").onclick = () => leave(() => open()); $(".cook").onclick = () => leave();
 
   const fresh = () => { if ($(".tip.up span")?.textContent.startsWith("New")) try { sessionStorage.setItem(FROM, core); } catch {} alone ? location.assign("./") : location.reload(); };
-  $(".open").onclick = () => open(); $(".x").onclick = close; $(".new").onclick = fresh; $(".tip").onclick = () => $(".tip").classList.contains("up") ? fresh() : open(); $(".yay button").onclick = () => { $(".yay").hidden = true; };
-  $(".back").onclick = e => { if (!alone && (e.target === e.currentTarget || e.target === $(".pack"))) close(); };
-  $("textarea").oninput = e => { if (e.isTrusted) hush(true); $(".send").disabled = sending || !e.target.value.trim(); store.set(DRAFT, e.target.value || null); };
-  $(".send").onclick = () => send({ text: $("textarea").value.trim() });
+  $(".open").onclick = () => open(); $(".x").onclick = close; $(".new").onclick = fresh; $(".tip").onclick = () => $(".tip").classList.contains("up") ? fresh() : open(null, true); $(".yay button").onclick = () => { $(".yay").hidden = true; };
+  $("textarea").oninput = e => { if (e.isTrusted) hush(true); const v = e.target.value; if (worn && !v.includes(worn[0])) { wear(null); ideas.looks = ""; root.querySelectorAll(".look").forEach(x => x.setAttribute("aria-pressed", false)); } ready(); draft(); };
+  $(".send").onclick = () => { const typed = $("textarea").value.trim(); send({ text: whole(typed) }, typed); };
   const escape = e => { if (e.key !== "Escape" || alone) return; if (!$(".hi").hidden) { e.stopPropagation(); leave(); } else if (!$(".back").hidden) { e.stopPropagation(); close(); } };
   root.addEventListener("keydown", e => { escape(e); e.stopPropagation(); }); document.addEventListener("keydown", escape); // the button that had the focus may be gone
   document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); else hush(); }); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit);
   // The last line of each page must not end up under the button.
-  if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}" }));
+  if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}html.editing body{padding-bottom:66vh}html.editing :is(body,body *){cursor:pointer}html.editing :is(select,input){pointer-events:none}#settings{grid-column:1/-1;display:grid;gap:4px;padding-top:8px;border-top:1px solid #06392E33}#settings b{font-weight:600}#settings .wild-switch{width:100%;justify-content:space-between;text-align:left;line-height:1.2}#settings small{display:block;font-size:14px}" }));
   document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); return open(); }
   if (store.get(SEEN)) html.classList.remove("yours"); else greet(); look();
 });

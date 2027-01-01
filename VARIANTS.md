@@ -59,7 +59,7 @@ If you change an English sentence in the core, change its line in `de.mjs` too. 
 
 ## An extension: a layer between the core and a variant
 
-`buildApp({ out, variant, extension })`. It holds extras that many people want, each behind a switch the user finds in the welcome and in the "Change this app" panel.
+`buildApp({ out, variant, extension })`. It holds extras that many people want, each behind a switch the user finds in the welcome and in the settings (the sliders in the top bar).
 
 ```js
 extension: { css: ".wine{…}", extras: [{ id: "wine", name: "Wine pairing", about: "A wine for every recipe.", icon: '<path d="…"/>', on: true, js: 'PlantJammer.slot("recipe-steps", s => …)' }] }

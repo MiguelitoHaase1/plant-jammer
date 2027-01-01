@@ -1,5 +1,6 @@
 // What a personal version says after an update to this core. One plain line per release, for people, not for builders.
 export const NEWS = {
+  "1.9.0": "Tap the pencil, then tap anything on the screen to change it, or try on a whole new look.",
   "1.8.0": "After your first pick the four columns spin and stop on what goes best with it.",
   "1.7.1": "Tap the lemon to start a new meal. Your picks wait until you do, so Reset is gone.",
   "1.7.0": "Under the pencil you can now say what you want out loud, or start from an idea that fits you.",
