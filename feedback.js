@@ -272,7 +272,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   const step = n => { root.querySelectorAll(".hi [data-step]").forEach(e => { e.hidden = extras.length ? +e.dataset.step !== n : e.matches(".gift,.extras,.next,.more"); }); $(".hi").scrollTop = 0; };
   $(".next").onclick = () => { step(2); $(".hi").focus({ preventScroll: true }); blow($(".hi .lem"), { n: 50, power: 13, way: -1.3, wide: 1 }); };
 
-  // The welcome of a personal version. Once per phone, and again when the lemon in the top bar is tapped. html.yours: it's open.
+  // The welcome of a personal version. Once per phone. html.yours: it's open.
   const intro = () => html.classList.contains("intro");
   function greet() { if (!$(".hi").hidden) return; html.classList.add("yours"); host.inert = false; lock(); step(1); const hi = $(".hi"); hi.classList.remove("bye"); hi.hidden = false; hi.scrollTop = 0; hi.focus({ preventScroll: true }); setTimeout(() => { if (!hi.hidden) blow(hi.querySelector(".lem"), { n: 90, power: 14, way: -1.3, wide: 1 }); }, 650); }
   function leave(then) {
@@ -299,5 +299,5 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   // The last line of each page must not end up under the button.
   if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}" }));
   document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); return open(); }
-  document.getElementById("again")?.addEventListener("click", greet); if (store.get(SEEN)) html.classList.remove("yours"); else greet(); look();
+  if (store.get(SEEN)) html.classList.remove("yours"); else greet(); look();
 });
