@@ -337,7 +337,7 @@ function draw(toTop) {
   $("list").style.height = Math.max(...down) * H + "px";
   const first = stack.length || every || q || cuisine || dish || surprise ? [] : START.map(id => order.find(r => all[r.i].id === id)).filter(Boolean).slice(0, 12);
   document.documentElement.classList.toggle("start", !!first.length);
-  $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => tiles[i].b.onclick() }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
+  $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => { tiles[i].b.onclick(); document.querySelector("h1").focus({ preventScroll: true }); } }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
   // What you picked sits on top of its own column, so you see at once what the dish has and lacks.
   $("picks").hidden = !stack.length;
   [...$("picks").firstElementChild.children].forEach((col, c) => {
