@@ -1,5 +1,6 @@
 // What a personal version says after an update to this core. One plain line per release, for people, not for builders.
 export const NEWS = {
+  "1.10.2": "Each new meal starts with the food pairing spin. After that it stays calm.",
   "1.10.1": "Calmer picking: the tiles no longer fly around when you add or remove something.",
   "1.10.0": "The first time the columns spin, the app tells you that it’s matching your pick with everything else.",
   "1.9.1": "When you tap something to change it, it moves into view and the box asks about just that.",
