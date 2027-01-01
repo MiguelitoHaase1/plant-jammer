@@ -212,7 +212,7 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <button id="intro-all">See what goes with it</button>
 </div></div>
 <!-- ==== /INTRO (HTML) ==== -->
-<header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="home" aria-label="Go to the first page"></button><div class="tb"><span data-slot="bar"></span><button class="clear" id="clear" aria-label="Reset: start over" hidden>Reset</button>
+<header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="home" aria-label="Go to the first page"></button><div class="tb"><span data-slot="bar"></span>
 <button class="ic" id="tune" aria-label="Filters" aria-expanded="false" aria-controls="tunebox"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8"/><circle cx="14" cy="7.5" r="2.7"/><circle cx="10" cy="16.5" r="2.7"/></svg><i id="count" hidden></i></button>
 <button class="ic" id="look" aria-label="Search" aria-expanded="false" aria-controls="findbox"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></div></div>
 <div class="find" id="findbox" hidden><input id="find" type="search" placeholder="Find an ingredient" aria-label="Find an ingredient" autocomplete="off"></div>
@@ -334,7 +334,7 @@ function draw(toTop) {
   tiles.forEach((x, i) => { if (!shown.has(i)) x.b.className = "t gone"; });
   $("list").style.height = Math.max(...down) * H + "px";
   // home: the lemon was tapped. Then the picks wait behind "Back to your picks", and no filter takes anything off the page.
-  const first = q || !home && (stack.length || every || cuisine || dish || surprise) ? [] : START.map(id => (home ? altered("order", rank(all, pairs, [], false)) : order).find(r => all[r.i].id === id)).filter(Boolean).slice(0, 12);
+  const from = home ? altered("order", rank(all, pairs, [], false)) : order, first = q || !home && (stack.length || every || cuisine || dish || surprise) ? [] : START.map(id => from.find(r => all[r.i].id === id)).filter(Boolean).slice(0, 12);
   document.documentElement.classList.toggle("start", !!first.length);
   $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => { stack = []; tiles[i].b.onclick(); document.querySelector("h1").focus({ preventScroll: true }); } }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
   $("start-all").textContent = stack.length ? "Back to your picks" : "or see them all";
@@ -355,7 +355,7 @@ function draw(toTop) {
   if (!Math.max(...down)) say.textContent = q ? "No ingredient with that name" + (cuisine || dish ? " in these filters." : ".") : "Nothing left in these filters.";
   else if (last) say.append(el("b", { textContent: last.name + ". " }), stack.length === ENOUGH ? "Press the arrow to fine-tune the flavour." : (last.meta ?? "") + (stack.length < ENOUGH ? ` Pick ${ENOUGH - stack.length} more.` : ""));
   else say.textContent = (cuisine || dish ? `${order.length} ingredients for ${[cuisine && CUISINES[cuisine].name, dish && DISHES[dish].name.toLowerCase()].filter(Boolean).join(" ")}. ` : "") + "Tap the first thing you want to eat.";
-  $("clear").hidden = !stack.length || home; $("cuisine").classList.toggle("on", !!cuisine); $("dish").classList.toggle("on", !!dish);
+  $("cuisine").classList.toggle("on", !!cuisine); $("dish").classList.toggle("on", !!dish);
   const on = [cuisine, dish, surprise].filter(Boolean).length; $("count").hidden = !on; $("count").textContent = on; $("untune").hidden = !on; $("tune").setAttribute("aria-label", on ? `Filters, ${on} on` : "Filters");
   $("time").textContent = stack.length ? (ms < 1 ? "Matched in under 1 ms." : `Matched in ${Math.round(ms)} ms.`) : "";
   shownDish = null; view(); fillSlots(); if (toTop) scrollTo(0, 0);
@@ -530,7 +530,6 @@ for (const box of document.querySelectorAll(".lang")) {
 }
 $("go").onclick = () => open(page ? "recipe" : "flavour");
 addEventListener("hashchange", () => draw());
-$("clear").onclick = () => { stack = []; draw(true); };
 $("home").onclick = () => { home = true; every = false; $("find").value = ""; panel(); draw(true); };
 $("start-all").onclick = () => { every = !stack.length; home = false; draw(true); document.querySelector("h1").focus({ preventScroll: true }); };
 // Search and filters share one place under the title: opening one closes the other.
