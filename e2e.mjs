@@ -14,8 +14,8 @@ const CHECKS = `({
   "the sample's greeting is there, and goes": async ({ app, wait, ok, $ }) => { await wait(() => $("[data-slot=pick-top]").textContent.includes("Hello")); app.pick("tomato"); await wait(() => !$("[data-slot=pick-top]").textContent); },
   "the sample's own ingredient reaches the recipe": async ({ app, wait, $ }) => { ["halloumi", "tomato", "lemon"].forEach(app.pick); app.open("recipe"); await wait(() => /Wine: something/.test($("#plate").textContent) && /Taste it first/.test($("#plate").textContent) && /halloumi/i.test($("#plate .steps").textContent)); },
 })`;
-let list = [], sent = [], live = "", whole = [];
-const api = { "/api/changes": async ({ method, body, query }) => { if (method === "GET") return { json: { changes: query ? whole : list, ...(live && { build: live }) } }; sent.push(body); if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
+let list = [], sent = [], live = "", whole = [], held = null;
+const api = { "/api/changes": async ({ method, body, query }) => { if (method === "GET") return { json: { changes: query ? whole : list, ...(live && { build: live }) } }; sent.push(body); await held; if (body.text === "refuse") return { status: 429, json: { error: "That's enough for today." } }; list = [{ id: "c1", kind: "change", text: body.text ?? "wine", status: "queued", note: "", undoable: false }, ...list]; return { json: { id: "c1" } }; } };
 
 for (const name of ["chromium", "webkit"].filter(n => !only.length || only.includes(n))) {
   const browser = await playwright[name].launch();
@@ -35,7 +35,7 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       assert.ok(await page.evaluate(() => { const h = document.getElementById("intro"); return h.scrollHeight <= h.clientHeight + 1; }), "the explanation fits"); await snap("columns.png");
       await page.click("#intro-all"); await page.locator("#list").waitFor(); assert.equal(await page.locator("#picks button").count(), 1); await snap("after.png");
       // Dropping the last one or starting over brings the first page back, without the explanation. So does opening the app again.
-      await page.click("#picks button"); await page.locator("#start").waitFor(); await page.click("#start-grid button"); await page.locator("#picks").waitFor(); assert.equal(await on("intro"), false); await page.click("#clear"); await page.locator("#start").waitFor();
+      await page.click("#picks button"); await page.locator("#start").waitFor(); await page.click("#start-grid button"); await page.locator("#picks").waitFor(); assert.equal(await on("intro"), false); assert.equal(await page.evaluate(() => document.activeElement.tagName), "H1", "the tapped tile is gone, so the focus moves on"); await page.click("#clear"); await page.locator("#start").waitFor();
       await page.reload(); await page.locator("#start-grid button").first().waitFor(); await page.click("#start-all"); await page.locator("#list").waitFor(); assert.ok(await page.locator("#start").isHidden());
       await page.reload(); await page.click("#look"); await page.fill("#find", "haz"); await page.locator("#list .t:not(.gone)", { hasText: "Hazelnut" }).waitFor(); await page.fill("#find", ""); await page.locator("#start").waitFor();
       await page.click("#tune"); await page.selectOption("#dish", "soup"); await page.locator("#list").waitFor(); await page.click("#untune"); await page.locator("#start").waitFor();
@@ -124,6 +124,33 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
         await page.click(".all"); await page.waitForFunction(() => document.getElementById("change-this-app").shadowRoot.querySelectorAll(".sheet > ul li").length === 15); assert.ok(await page.locator(".all").isHidden()); assert.equal(await page.locator(".sheet > ul li s").last().innerText(), "1");
         await back(); await page.waitForTimeout(300); assert.equal(await page.locator(".sheet > ul li").count(), 15, "the log stays open");
       } finally { list = []; whole = []; await page.close(); }
+    });
+    await run("ideas: they fit what is there, fill the box, keep his own words, and leave out what was asked for", async () => {
+      list = []; const ready = async page => { await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); Object.defineProperty(navigator, "languages", { get: () => ["en-GB", "da-DK"] }); }); }, vegan = temp(); buildApp({ out: vegan, variant: { feedback: SAMPLE.feedback, data: { remove: ["egg", "butter", "feta"] } } }); const v = await serve(vegan, { api });
+      const page = await inside(), texts = async p => (await p.locator(".idea").allInnerTexts()).join("\n"), every = async p => { let all = ""; for (let k = 0; k < 9; k++) { all += await texts(p) + "\n"; await p.click(".others"); } return all; };
+      try {
+        await ready(page); await page.goto(b.url); await page.evaluate(() => PlantJammer.pick("tomato")); await page.click(".open"); await page.locator(".idea").nth(3).waitFor(); assert.match(await texts(page), /go well with tomato[\s\S]*in Danish/);
+        assert.ok(await page.evaluate(() => document.getElementById("change-this-app").shadowRoot.activeElement?.tagName !== "TEXTAREA"), "the keyboard would cover the ideas"); await page.waitForTimeout(600); if (shots) await page.screenshot({ path: join(shots, "ideas.png") });
+        await page.click(".idea:nth-child(2)"); assert.equal(await page.inputValue("textarea"), "Write the recipes in Danish"); await page.click(".idea:nth-child(3)"); assert.equal(await page.inputValue("textarea"), "Make the text in the recipes bigger", "the next idea takes its place"); await page.waitForTimeout(400); if (shots) await page.screenshot({ path: join(shots, "idea-picked.png") });
+        await page.fill("textarea", "My own words"); await page.click(".idea:nth-child(3)"); assert.equal(await page.inputValue("textarea"), "My own words\nMake the text in the recipes bigger");
+        assert.doesNotMatch(await every(page), /halloumi/, "the sample has it already"); await page.click(".send"); await page.waitForFunction(() => !/bigger/.test(document.getElementById("change-this-app").shadowRoot.querySelector(".ideas").textContent)); assert.doesNotMatch(await every(page), /bigger/);
+        const other = await inside(); await ready(other); await other.goto(v.url); await other.click(".open"); assert.doesNotMatch(await every(other), /burrata|halloumi/i, "a vegan version gets no cheese"); await other.goto(v.url + "change.html"); await other.locator("textarea").waitFor(); assert.ok(await other.locator(".ideas").isHidden()); await other.close();
+      } finally { list = []; await page.close(); await v.close(); }
+    });
+    await run("talking: the words land in the box, and a phone that can't listen points to the keyboard", async () => {
+      list = []; const page = await inside(); await page.addInitScript(() => {
+        localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1");
+        window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { window.ear = this; } stop() { this.onend(); } abort() { this.gone = true; } hear(...l) { this.onresult({ results: l.map(t => [{ transcript: t }]) }); } };
+      });
+      try {
+        await page.goto(b.url); await page.click(".open"); await page.fill("textarea", "Please"); await page.click(".mic"); await page.getByText("Listening. Tap when you’re done").waitFor(); await page.evaluate(() => ear.hear("add a", " timer")); assert.equal(await page.inputValue("textarea"), "Please add a timer"); if (shots) await page.screenshot({ path: join(shots, "listening.png") });
+        await page.click(".mic"); await page.getByText("Read it through").waitFor(); assert.ok(await page.isEnabled(".send"));
+        await page.click(".mic"); await page.evaluate(() => ear.hear("now")); await page.click(".send"); await page.waitForTimeout(200); assert.equal(sent.at(-1).text, "Please add a timer now"); assert.ok(await page.evaluate(() => { ear.hear("too late"); return ear.gone; })); assert.equal(await page.inputValue("textarea"), "", "nothing lands after it was sent");
+        // Slow line: while it's on its way the microphone and the ideas wait, and what he types meanwhile stays.
+        let arrive; held = new Promise(go => { arrive = go; }); await page.fill("textarea", "First"); await page.click(".send"); await page.evaluate(() => { window.ear = null; }); await page.click(".mic"); assert.equal(await page.evaluate(() => window.ear), null); await page.click(".idea"); assert.equal(await page.inputValue("textarea"), "First"); await page.fill("textarea", "Second"); arrive(); await page.waitForFunction(() => document.getElementById("change-this-app").shadowRoot.querySelector(".send").disabled === false); await page.waitForTimeout(300); assert.equal(await page.inputValue("textarea"), "Second"); assert.equal(sent.at(-1).text, "First"); held = null; await page.fill("textarea", "");
+        await page.click(".mic"); await page.click(".mic"); await page.getByText("I didn’t hear anything").waitFor(); await page.click(".mic"); await page.evaluate(() => { ear.onerror({ error: "network" }); ear.onend(); }); await page.getByText("The listening stopped").waitFor(); await page.click(".mic"); await page.evaluate(() => { ear.onerror({ error: "not-allowed" }); ear.onend(); }); await page.getByText("The microphone is off").waitFor();
+        await page.click(".mic"); await page.evaluate(() => { ear.onerror({ error: "service-not-allowed" }); ear.onend(); window.ear = null; }); await page.getByText("the microphone on your keyboard").waitFor(); await page.click(".mic"); assert.equal(await page.evaluate(() => window.ear), null, "it doesn't try again"); assert.ok(await page.evaluate(() => document.getElementById("change-this-app").shadowRoot.activeElement?.tagName === "TEXTAREA"));
+      } finally { list = []; await page.close(); }
     });
     await run("a change that fails says so without confetti, and gives the words back", async () => {
       list = []; const page = await inside(); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(b.url);

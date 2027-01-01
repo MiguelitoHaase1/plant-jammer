@@ -17,7 +17,7 @@ buildApp({ out: "dist", variant: { name: "My Jammer", css: ":root{--mint:#FFD166
 | `js` | A module script that runs after the app. It uses `window.PlantJammer`, below |
 | `patches` | `[{ find, replace, why }]` on the page's text, for what no hook reaches. Each must match exactly once, or the build stops |
 | `welcome` | `{ title, text, wishes }`: the words of the welcome that comes with the button, plain text. `wishes`: one to three things to ask for. They fill the box when tapped |
-| `feedback` | `{ url, login }`: turns on the "Change this app" button and the welcome that introduces it. Your server answers at `url`; the calls are listed at the top of `feedback.js` |
+| `feedback` | `{ url, login }`: turns on the "Change this app" button and the welcome that introduces it. Your server answers at `url`; the calls are listed at the top of `feedback.js`. People can also talk: that needs `microphone=(self)` if your server sends a Permissions-Policy |
 
 ## Ingredients
 

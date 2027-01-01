@@ -40,7 +40,7 @@ test("a variant's page runs only its own scripts and reaches only its own addres
   assert.match(policy, /default-src 'none'/); assert.match(policy, /connect-src 'self'/); assert.doesNotMatch(policy, /https?:|unsafe-eval|script-src[^;]*unsafe-inline/);
 });
 test("the core alone has no feedback button, no policy and no rescue page", () => { const f = make(null), html = f("index.html"); assert.ok(!html.includes("change-this-app") && !html.includes("Content-Security-Policy")); assert.throws(() => f("change.html")); });
-test("the rescue page holds nothing of the variant", () => { const html = make(SAMPLE)("change.html"); assert.match(html, /change-this-app/); assert.ok(!html.includes("variant-js") && !html.includes("Halloumi")); });
+test("the rescue page holds nothing of the variant", () => { const html = make(SAMPLE)("change.html"); assert.match(html, /change-this-app/); assert.ok(!html.includes("variant-js") && !html.includes("Squeaky") && !html.includes("Hello from the sample")); });
 test("feedback only talks to its own address", () => { for (const url of ["https://x.y/z", "//x.y", ""]) assert.throws(() => make({ feedback: { url, login: "/login" } }), /paths on this address/); });
 
 const worker = (status, { path = "/", mode = "navigate", saved = true } = {}) => {
