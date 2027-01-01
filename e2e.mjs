@@ -41,7 +41,7 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.click("#tune"); await page.selectOption("#dish", "soup"); await page.locator("#list").waitFor(); await page.click("#untune"); await page.locator("#start").waitFor();
       await page.close();
     });
-    await run("the first pick spins the columns like reels: each time from the first page, over tiles that are already in place, and nowhere else", async () => {
+    await run("the very first pick spins the columns like reels: once per phone, over tiles that are already in place, and never again", async () => {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-GB" }), reel = page.locator("#reel"); page.setDefaultTimeout(6000); const errors = []; page.on("pageerror", e => errors.push(e.message));
       await page.addInitScript(() => { window.reels = 0; new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.id === "reel" && window.reels++))).observe(document, { childList: true, subtree: true }); });
       const reels = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(window.reels))))), names = () => page.evaluate(() => PlantJammer.state().picks.map(x => x.name).join());
@@ -53,20 +53,21 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.goto(a.url); await page.locator("#start-grid button").first().waitFor(); const clean = await left();
       await tap("Tomato"); await page.locator("#intro-all").waitFor(); await reel.waitFor({ state: "attached" }); await page.waitForTimeout(500); assert.equal(await moving(), 0, "they wait for the welcome"); assert.equal(await names(), "Tomato");
       await page.click("#intro-all"); assert.ok(await moving() > 4, "they spin as the welcome lifts"); await gone(); assert.equal(await left(), clean, "nothing is left behind");
-      // Every time after that, at once.
-      await page.click("#picks button"); await page.locator("#start").waitFor(); const t0 = Date.now(), now = await tap("Potato");
-      assert.equal(now.picks, "Potato"); assert.equal(now.start, false); assert.equal(now.top.length, 4); assert.ok(now.good >= 3, "the best fits are on top and green");
-      await reel.waitFor({ state: "attached" }); assert.ok(await moving() > 4);
+      // A later first pick has no reels. They come back only on a phone that hasn't seen them.
+      await page.click("#picks button"); await page.locator("#start").waitFor(); assert.equal((await tap("Potato")).picks, "Potato"); assert.equal(await reels(), 1, "only the first time");
+      const anew = async name => { await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => { PlantJammer.clear(); localStorage.removeItem("plantjammer-paired"); }); await page.reload(); await page.locator("#start-grid button").first().waitFor(); const now = await tap(name); await reel.waitFor({ state: "attached" }); return now; };
+      const t0 = Date.now(), now = await anew("Potato");
+      assert.equal(now.picks, "Potato"); assert.equal(now.start, false); assert.equal(now.top.length, 4); assert.ok(now.good >= 3, "the best fits are on top and green"); assert.ok(await moving() > 4);
       const copy = await page.evaluate(() => { const r = document.getElementById("reel"); return { hidden: r.getAttribute("aria-hidden"), asIs: r.hasAttribute("data-as-is"), reach: r.querySelectorAll("button,a,input,[tabindex]").length, text: [...r.querySelectorAll(".t")].map(d => d.innerText), inList: !!r.closest("#list"), many: r.querySelectorAll("*").length }; });
       assert.equal(copy.hidden, "true"); assert.ok(copy.asIs && !copy.reach && !copy.inList); for (const x of now.top) assert.ok(copy.text.includes(x), `${x.replace("\n", ", ")} lands on top`);
-      await gone(); const took = Date.now() - t0; assert.ok(took > 900 && took < 2400, `it took ${took} ms`); assert.equal(await left(), clean); assert.equal(await reels(), 2);
+      await gone(); const took = Date.now() - t0; assert.ok(took > 2400 && took < 4600, `it took ${took} ms`); assert.equal(await left(), clean); assert.equal(await reels(), 1);
       // A tap while they spin ends it at once, and picks what is at that spot when they have landed.
-      await page.click("#picks button"); await tap("Carrot"); await reel.waitFor({ state: "attached" }); await page.waitForTimeout(150);
+      await anew("Carrot"); await page.waitForTimeout(150);
       const spot = await page.evaluate(() => { const y = document.getElementById("list").getBoundingClientRect().top + 128 * 1.5, b = document.elementFromPoint(244, y); return { y, name: b.closest("#list .t")?.dataset.name }; }); assert.ok(spot.name, "the tap reaches the real tile");
       await page.mouse.click(244, spot.y); assert.equal(await reel.count(), 0); assert.equal(await names(), "Carrot," + spot.name);
       // It ends at once when the page turns, is put away, or something else draws the columns.
       for (const end of [() => page.setViewportSize({ width: 844, height: 390 }), () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true }))), () => page.keyboard.press("Tab"), () => page.click("#home"), () => page.evaluate(() => PlantJammer.pick("leek"))]) {
-        await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => PlantJammer.clear()); await page.locator("#start").waitFor(); await tap("Rice"); await reel.waitFor({ state: "attached" }); await end(); await reel.waitFor({ state: "detached", timeout: 400 });
+        await anew("Rice"); await end(); await reel.waitFor({ state: "detached", timeout: 400 });
       }
       // Nowhere else: a tap in the columns, all of them, back to the picks, a search, a filter, a pick from code, opening the app again, coming back from Flavour.
       const before = await reels(); await page.evaluate(() => PlantJammer.clear()); await page.click("#start-all"); await page.locator("#list .t:not(.gone)").first().click(); assert.equal((await names()).split(",").length, 1);
@@ -80,11 +81,36 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.emulateMedia({ reducedMotion: "reduce" }); await page.evaluate(() => PlantJammer.clear()); await page.locator("#start").waitFor(); assert.equal((await tap("Tomato")).picks, "Tomato"); await page.locator("#list").waitFor(); assert.equal(await reels(), 0);
       assert.deepEqual(errors, []); await page.close();
     });
+    await run("a later pick is calm: no tile travels, the new order is simply there, and the list comes up out of one short dim", async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-GB" }); page.setDefaultTimeout(6000); const errors = []; page.on("pageerror", e => errors.push(e.message));
+      await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-paired", "1"); });
+      await page.goto(a.url); await page.locator("#start-grid button").first().waitFor();
+      // One frame after a change: where each tile is, where it belongs, and what still moves.
+      const after = act => page.evaluate(act => new Promise(done => {
+        const tiles = () => [...document.querySelectorAll("#list .t:not(.gone)")], list = document.getElementById("list");
+        ({ pick: () => tiles().find(b => b.style.transform.endsWith(" 256px)")).click(), drop: () => document.querySelector("#picks button").click(), find: () => { const f = document.getElementById("find"); f.value = "o"; f.dispatchEvent(new Event("input")); }, dish: () => { const d = document.getElementById("dish"); d.value = "soup"; d.dispatchEvent(new Event("change")); }, start: () => document.querySelector("#start-grid button").click() })[act]();
+        requestAnimationFrame(() => { const all = document.getAnimations(), box = list.getBoundingClientRect(); done({
+          astray: tiles().filter(b => { const r = b.getBoundingClientRect(), [, c, y] = b.style.transform.match(/\((\d+)%, (\d+)px/); return Math.abs(r.left - box.left - c / 100 * r.width) > 2 || Math.abs(r.top - box.top - y) > 1; }).length,
+          moving: all.filter(a => a.effect.target.closest("#list .t")).length, dims: all.filter(a => a.effect.target === list).map(a => a.effect.getKeyframes().map(k => Object.keys(k).filter(p => !/^(offset|computedOffset|easing|composite)$/.test(p)).join()).join("|") + " " + a.effect.getTiming().duration),
+          reels: document.querySelectorAll("#reel,#pairing").length, picks: PlantJammer.state().picks.length, scroll: scrollY }); });
+      }), act), still = (r, what) => { assert.equal(r.astray, 0, `${what}: every tile is where it belongs`); assert.equal(r.moving, 0, `${what}: no tile moves`); assert.equal(r.reels, 0, `${what}: no reels`); };
+      const first = await after("start"); still(first, "a later first pick"); assert.equal(first.picks, 1);
+      for (const n of [2, 3, 4]) { await page.evaluate(() => scrollTo(0, 600)); const r = await after("pick"); still(r, "pick " + n); assert.equal(r.picks, n); assert.equal(r.scroll, 0, "back at the top, where the best fits are"); assert.deepEqual(r.dims, ["opacity|opacity 240"], "one short dim of the whole list, and nothing else"); await page.waitForTimeout(300); assert.deepEqual((await page.evaluate(() => document.getAnimations().filter(a => a.effect.target.closest("#pick")).length)), 0, "then it is over"); }
+      // A tap in the middle of the dim picks what is there.
+      const name = await page.evaluate(() => { [...document.querySelectorAll("#list .t:not(.gone)")].find(b => b.style.transform.endsWith(" 256px)")).click(); return document.elementFromPoint(150, document.getElementById("list").getBoundingClientRect().top + 60).closest(".t").dataset.name; });
+      await page.mouse.click(150, await page.evaluate(() => document.getElementById("list").getBoundingClientRect().top + 60)); assert.equal(await page.evaluate(() => PlantJammer.state().picks.at(-1).name), name);
+      // Taking one away is as calm. A search and a filter change the list at once, with no dim.
+      still(await after("drop"), "a removal"); await page.waitForTimeout(300); await page.click("#look"); const found = await after("find"); still(found, "a search"); assert.deepEqual(found.dims, []); await page.fill("#find", ""); await page.click("#look");
+      await page.click("#tune"); const soup = await after("dish"); still(soup, "a filter"); assert.deepEqual(soup.dims, []);
+      // Asked for less motion: not even the dim.
+      await page.emulateMedia({ reducedMotion: "reduce" }); const calm = await after("pick"); still(calm, "less motion"); assert.deepEqual(calm.dims, []);
+      assert.deepEqual(errors, []); await page.close();
+    });
     await run("the first time it says that the food pairing happens now: once, after the welcome, in German too, and without motion", async () => {
       const open = async (more = {}, old) => { const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "en-GB", ...more }), page = await ctx.newPage(); page.setDefaultTimeout(6000); if (old) await page.addInitScript(() => localStorage.setItem("plantjammer-intro", "2")); await page.goto(a.url); await page.locator("#start-grid button").first().waitFor(); return page; }, tell = page => page.locator("#pairing"), start = (page, n = 1) => page.locator("#start-grid button").nth(n).click(), close = page => page.context().close();
       const page = await open(); await start(page); await page.locator("#intro-all").waitFor(); await page.waitForTimeout(300); assert.equal(await tell(page).count(), 0, "not under the welcome"); await page.click("#intro-all"); await tell(page).getByText(/^Matching tomato with \d{2,} ingredients$/).waitFor(); assert.equal(await page.locator("#reel").count(), 1, "while they spin"); assert.match(await tell(page).innerText(), /^Food pairing/); await page.waitForTimeout(900); if (shots) await page.screenshot({ path: join(shots, "pairing.png") });
       await tell(page).getByText("The best matches are on top now.").waitFor(); assert.ok(await page.locator("#reel").count() === 0); if (shots) await page.screenshot({ path: join(shots, "pairing-done.png") }); await tell(page).waitFor({ state: "detached" });
-      await page.click("#home"); await start(page, 0); await page.locator("#reel").waitFor({ state: "attached" }); await page.waitForTimeout(200); assert.equal(await tell(page).count(), 0, "only once"); await page.reload(); await page.click("#home"); await start(page, 2); await page.locator("#reel").waitFor({ state: "attached" }); assert.equal(await tell(page).count(), 0); await close(page);
+      await page.click("#home"); await start(page, 0); await page.locator("#list").waitFor(); await page.waitForTimeout(200); assert.equal(await tell(page).count() + await page.locator("#reel").count(), 0, "only once"); await page.reload(); await page.click("#home"); await start(page, 2); await page.locator("#list").waitFor(); await page.waitForTimeout(200); assert.equal(await tell(page).count() + await page.locator("#reel").count(), 0); await close(page);
       // Someone who had the app before this was there gets it too. The next pick, or going back, takes it away.
       const old = await open({}, true); await start(old); await tell(old).waitFor(); await old.locator("#list .t").first().dispatchEvent("click"); assert.equal(await tell(old).count(), 0); await close(old);
       const back = await open({}, true); await start(back); await tell(back).waitFor(); await back.click("#home"); assert.equal(await tell(back).count(), 0); await close(back);
