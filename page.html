@@ -156,6 +156,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .logo{flex:none;width:76px;height:58px;border-radius:14px;background:var(--lemon) center/contain no-repeat;transition:transform .15s}.logo:active{transform:scale(.93) rotate(-5deg)}
 .say{padding:4px 16px 8px;font-size:14px;text-wrap:pretty}header:has(#picks:not([hidden])) .say{min-height:calc(2.7em + 12px)}
 .cols{background:var(--mint);color:#06392E}.cols .in{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;line-height:30px}
+/* The first page: nothing picked yet, so only the things people start with. The columns come after the first pick. html.start: it shows. */
+#start{max-width:640px;margin:0 auto;padding:10px 16px 0;text-align:center}html:not(.start) #start,html.start .dock,html.start #list,html.start .say{display:none}html.start .top{padding-bottom:8px}
+#start h2{font:600 clamp(29px,9vw,44px)/1.05 "Fraunces",Georgia,serif;letter-spacing:-.01em;color:var(--deep)}#start p{margin:8px auto 0;max-width:330px;font-size:16px;color:var(--soft);text-wrap:balance}
+#start-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}@media(min-width:560px){#start-grid{grid-template-columns:repeat(4,1fr)}}
+#start-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:96px;padding:8px 4px;border-radius:16px;background:var(--pale);color:#06392E;font-size:15px;font-weight:600;line-height:1.1;transition:transform .12s}#start-grid button:active{transform:scale(.94);background:var(--mint)}#start-grid svg{width:50px;height:50px;flex:none}#start-grid span{max-width:100%;overflow-wrap:break-word;hyphens:auto}
+#start-all{min-height:44px;margin-top:8px;padding:0 16px;font-size:16px;font-weight:500;color:var(--deep);text-decoration:underline;text-underline-offset:3px}#start-lang{justify-content:center;color:var(--deep)}
 /* The welcome: one screen on deep green, over the pick page, which is ready behind it. */
 #intro{display:none;position:fixed;inset:0;z-index:50;overflow-y:auto;outline:0;flex-direction:column;background:var(--deep);color:#fff;text-align:center;box-shadow:0 12px 40px #06392e66;
   padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));transition:transform .44s cubic-bezier(.6,0,.2,1)}
@@ -175,30 +181,20 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 .intro-cols b{font-size:13px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--mint)}
 .intro-cols i{width:54px;height:54px;margin:7px 0 6px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #ffffff4d;display:grid}.intro-cols u{border-radius:50%;background:#fff;display:grid;place-items:center;opacity:0}.intro-cols u.on{opacity:1}.intro-cols svg{width:38px;height:38px}
 .intro-cols span{font-size:13px;line-height:1.25;color:#E9FBF4;max-width:76px}
-#intro .lab{color:var(--mint);margin-top:clamp(14px,3vh,28px)}
-.intro-start{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-.intro-start button{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:66px;border-radius:14px;background:var(--mint);color:#06392E;font-size:15px;font-weight:600;line-height:1.1;padding:6px 2px 7px;transition:transform .12s}
-.intro-start button:active{transform:scale(.94)}.intro-start svg{width:32px;height:32px;margin:0 0 2px;color:#06392E}
-#intro-all{min-height:44px;margin-top:4px;padding:0 16px;font-size:15px;font-weight:500;color:#fff;text-decoration:underline;text-underline-offset:3px}
-#intro.has .lab,#intro.has .intro-start{display:none}
-#intro.has #intro-all{min-height:52px;margin-top:clamp(16px,3vh,28px);padding:0 26px;border-radius:26px;background:var(--mint);color:#06392E;font-size:17px;font-weight:600;text-decoration:none}
+#intro-all{min-height:52px;margin-top:clamp(16px,3vh,28px);padding:0 26px;border-radius:26px;background:var(--mint);color:#06392E;font-size:17px;font-weight:600}
 .intro-in>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}.intro-in>:nth-child(n+2){animation-delay:.06s}.intro-in>:nth-child(n+4){animation-delay:.12s}.intro-in>:nth-child(n+5){animation-delay:.18s}
-/* One tip, once, after the first pick. */
-#intro-hint{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));z-index:8;transform:translateX(-50%);width:min(608px,100% - 24px);min-height:52px;border-radius:26px;background:var(--ink);color:#fff;display:flex;align-items:center;padding:8px 4px 8px 20px;font-size:15px;line-height:1.3;text-align:left;box-shadow:0 6px 20px #0005;animation:intro-tip .4s cubic-bezier(.2,.8,.2,1)}
-#intro-hint span{flex:1}#intro-hint button{flex:none;width:44px;height:44px;font-size:20px;color:#fff}#intro-hint :focus-visible{outline-color:#fff}
-@keyframes intro-tip{from{opacity:0;transform:translate(-50%,12px)}}
 .stay .intro-in .lemon,.stay .intro-in>*{animation:none}
-@media(prefers-reduced-motion:reduce){#intro,.logo{transition:none}.intro-in .lemon,.intro-in>*,#intro-hint{animation:none}}
+@media(prefers-reduced-motion:reduce){#intro,.logo{transition:none}.intro-in .lemon,.intro-in>*{animation:none}}
 /* ==== /INTRO + TOP BAR (CSS) ==== */
 </style><script id="lang">/*LANG*/</script></head><body>
-<!-- ==== INTRO (HTML). Decided before anything is painted: first visit, nothing saved, no deep link. ==== -->
+<!-- ==== INTRO (HTML). Decided before anything is painted: nothing picked, searched or filtered means the first page with the things people start with. ==== -->
 <script>
 (() => {
-  let show = !/^#(flavour|recipe)\b/.test(location.hash);
-  try { if (show && (localStorage.getItem("plantjammer-intro") || JSON.parse(localStorage.getItem("plantjammer") || "{}").stack?.length)) show = false; } catch {}
+  let start = true;
+  try { const d = JSON.parse(localStorage.getItem("plantjammer") || "{}"); start = !(d.stack?.length || d.cuisine || d.dish || d.surprise || d.find); } catch {}
+  if (start) document.documentElement.classList.add("start");
   // A flag on the welcome loads the page again in the other language. Then the welcome is still there, without playing its opening twice.
-  try { if (sessionStorage.getItem("plantjammer-stay")) { sessionStorage.removeItem("plantjammer-stay"); show = true; document.documentElement.classList.add("stay"); } } catch {}
-  if (show) document.documentElement.classList.add("intro");
+  try { if (sessionStorage.getItem("plantjammer-stay")) { sessionStorage.removeItem("plantjammer-stay"); document.documentElement.classList.add("intro", "stay"); } } catch {}
 })();
 </script>
 <div id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-t" aria-describedby="intro-d" tabindex="-1">
@@ -206,22 +202,15 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <div class="intro-in">
 <span class="lemon" role="img" aria-label="A lemon in sunglasses, playing the trumpet"></span>
 <h2 id="intro-t">Welcome to <em>the jam</em></h2>
-<p id="intro-d">Tap one thing you’ve got. Everything else lines up by how well it plays along.</p>
+<p id="intro-d"></p>
 <ul class="intro-cols" aria-label="The four columns">
 <li data-show="Broccoli"><b>Bulk</b><i aria-hidden="true"></i><span>fills the plate</span></li>
 <li data-show="Olive oil"><b>Splash</b><i aria-hidden="true"></i><span>makes it saucy</span></li>
 <li data-show="Garlic"><b>Boost</b><i aria-hidden="true"></i><span>adds the kick</span></li>
 <li data-show="Walnuts"><b>Top</b><i aria-hidden="true"></i><span>goes on last</span></li>
 </ul>
-<p class="lab" id="intro-s">Start with one</p>
-<div class="intro-start" role="group" aria-labelledby="intro-s">
-<button data-pick="Tomato" aria-label="Start with tomato">Tomato</button>
-<button data-pick="Avocado" aria-label="Start with avocado">Avocado</button>
-<button data-pick="Potato" aria-label="Start with potato">Potato</button>
-</div>
-<button id="intro-all">or see them all</button>
+<button id="intro-all"></button>
 </div></div>
-<div id="intro-hint" role="status" hidden><span></span><button aria-label="Hide this tip">×</button></div>
 <!-- ==== /INTRO (HTML) ==== -->
 <header><div class="bar"><div class="in"><div class="top"><h1 tabindex="-1">Plant Jammer</h1><button class="logo" id="again" aria-label="Show the welcome again"></button><div class="tb"><span data-slot="bar"></span><button class="clear" id="clear" aria-label="Reset: start over" hidden>Reset</button>
 <button class="ic" id="tune" aria-label="Filters" aria-expanded="false" aria-controls="tunebox"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7.5h8M17 7.5h4M3 16.5h4M13 16.5h8"/><circle cx="14" cy="7.5" r="2.7"/><circle cx="10" cy="16.5" r="2.7"/></svg><i id="count" hidden></i></button>
@@ -232,32 +221,30 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
 <p class="say" id="say" aria-live="polite"></p></div></div>
 <div class="dock"><div class="cols"><div class="in"><span>Bulk</span><span>Splash</span><span>Boost</span><span>Top</span></div></div>
 <div class="picks" id="picks" hidden><div class="in"><div></div><div></div><div></div><div></div></div></div></div></header>
-<main id="pick"><div data-slot="pick-top"></div><div id="list"></div><div data-slot="pick-bottom"></div>
+<main id="pick"><div data-slot="pick-top"></div><section id="start" aria-labelledby="start-t"><h2 id="start-t">What have you got?</h2><p>Tap one thing you’ve got. Everything else lines up by how well it plays along.</p><div id="start-grid"></div><button id="start-all">or see them all</button><div id="start-lang" class="lang" data-as-is></div></section><div id="list"></div><div data-slot="pick-bottom"></div>
 <footer>The icons and columns come from the first Plant Jammer. The rest was written with Claude. It all runs on your phone. <span id="time"></span></footer></main>
 <button id="go" hidden aria-label="Next: what to cook"><svg viewBox="0 0 24 24" fill="none"><path d="M8 4l8 8-8 8"/></svg></button>
 <main id="cook" hidden></main>
-<!-- ==== INTRO (script). Stands alone: it reads the page (tiles in #list, picks in #picks) and taps a real tile, so the app's own code stays as it is. ==== -->
+<!-- ==== INTRO (script): what the four columns are. Once, right after the first pick, and when the lemon in the bar is tapped. It reads the page and leaves the app's own code as it is. ==== -->
 <script>
 (() => {
-  const KEY = "plantjammer-intro", root = document.documentElement, $ = id => document.getElementById(id), box = $("intro"), hint = $("intro-hint");
+  const KEY = "plantjammer-intro", root = document.documentElement, $ = id => document.getElementById(id), box = $("intro");
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
-  // "1": seen. "2": the tip after the first pick was shown too. Kept in memory when the phone won't store it.
-  let mem = null, isOpen = false, was = 0, timer = 0, replay = false, stay = root.classList.contains("stay");
-  const get = () => { try { return localStorage.getItem(KEY) ?? mem; } catch { return mem; } }, set = v => { mem = v; try { localStorage.setItem(KEY, v); } catch {} };
+  // Kept in memory when the phone won't store it.
+  let mem = null, isOpen = false, timer = 0, replay = false;
+  const seen = () => { try { return localStorage.getItem(KEY) ?? mem; } catch { return mem; } }, saw = () => { mem = "2"; try { localStorage.setItem(KEY, mem); } catch {} };
   const rest = () => [...document.body.children].filter(e => e !== box && e.tagName !== "SCRIPT");
-  const picked = () => $("picks").hidden ? 0 : $("picks").querySelectorAll("button").length;
+  const picks = () => $("picks").hidden ? [] : [...$("picks").querySelectorAll("button")];
   const tile = name => [...$("list").children].find(b => b.dataset.name === name);
   // The ingredients are drawn by the app's own script, a moment after this one.
   const ready = fn => { if ($("list").children.length) return fn(); const o = new MutationObserver(() => { o.disconnect(); fn(); }); o.observe($("list"), { childList: true }); };
-  const icon = (name, into) => { const t = tile(name); if (!t || into.querySelector("svg")) return !!t; const s = t.querySelector("svg").cloneNode(true); s.classList.add((t.className.match(/\bc\d\b/) ?? ["c0"])[0]); into.prepend(s); return true; };
-  // The lemon plays four ingredients out of the trumpet, one into each column.
+  // The lemon plays four ingredients out of the trumpet, one into each column. What you picked sits in its own column.
   function play() {
     const still = root.classList.contains("stay");
-    box.querySelectorAll("[data-pick]").forEach(b => { b.hidden = !icon(b.dataset.pick, b); });
     const lemon = box.querySelector(".lemon"), from = lemon.getBoundingClientRect(), x0 = from.left + from.width * .93, y0 = from.top + from.height * .5;
     box.querySelectorAll("[data-show]").forEach((li, j) => {
-      const d = li.querySelector("u") ?? li.querySelector("i").appendChild(document.createElement("u")); if (!icon(li.dataset.show, d)) return;
-      d.classList.add("on"); if (calm.matches || still || !d.animate) return;
+      const d = li.querySelector("u") ?? li.querySelector("i").appendChild(document.createElement("u")), from = $("picks").firstElementChild.children[j].querySelector("button") ?? tile(li.dataset.show); d.replaceChildren(); d.classList.toggle("on", !!from); if (!from) return;
+      const s = from.querySelector("svg").cloneNode(true); s.classList.add("c" + j); d.append(s); if (calm.matches || still || !d.animate) return;
       const r = d.getBoundingClientRect(), dx = x0 - r.left - r.width / 2, dy = y0 - r.top - r.height / 2, t = { duration: 760, delay: 350 + j * 190, fill: "backwards" };
       d.animate({ translate: [dx + "px 0", "0 0"] }, { ...t, easing: "cubic-bezier(.3,.2,.5,1)" });
       d.animate([{ transform: `translateY(${dy}px) scale(.2)`, opacity: 0, easing: "cubic-bezier(.2,.7,.4,1)" }, { opacity: 1, offset: .1 }, { transform: `translateY(${dy - 40}px) scale(.75)`, offset: .38, easing: "cubic-bezier(.6,0,.9,.7)" }, { transform: "translateY(0) scale(1.1)", offset: .86 }, { transform: "none", opacity: 1 }], t);
@@ -265,34 +252,25 @@ html.intro{overflow:hidden}html.intro #intro{display:flex}html.intro-out #intro{
     });
   }
   function show() {
-    clearTimeout(timer); isOpen = true; was = picked(); hint.hidden = true;
+    clearTimeout(timer); isOpen = true; const mine = picks(), one = mine.length === 1 && !replay;
     root.classList.remove("intro-out"); root.classList.add("intro"); rest().forEach(e => e.inert = true);
-    box.classList.toggle("has", was > 0); $("intro-all").textContent = was ? "Back to your picks" : "or see them all";
-    box.scrollTop = 0; box.focus({ preventScroll: true }); ready(play);
+    $("intro-d").textContent = (one ? mine[0].dataset.name + " it is. " : "") + "Now add a few more. What goes best sits on top, in green.";
+    $("intro-all").textContent = one ? "See what goes with it" : mine.length ? "Back to your picks" : "Back";
+    box.scrollTop = 0; box.focus({ preventScroll: true }); play();
   }
-  // start: the name of a first ingredient. quiet: no curtain (picks came back from an earlier visit).
-  function hide(start, quiet) {
-    if (!isOpen) return; isOpen = false; root.classList.remove("stay"); if (!get()) set(quiet ? "2" : "1");
-    rest().forEach(e => e.inert = false);
-    const end = () => root.classList.remove("intro", "intro-out"), tap = () => ready(() => tile(start)?.click());
-    if (quiet || calm.matches) { end(); if (start) tap(); } else { root.classList.add("intro-out"); timer = setTimeout(end, 460); if (start) setTimeout(tap, 300); }
+  function hide() {
+    if (!isOpen) return; isOpen = false; root.classList.remove("stay"); saw(); rest().forEach(e => e.inert = false);
+    const end = () => root.classList.remove("intro", "intro-out");
+    if (calm.matches) end(); else { root.classList.add("intro-out"); timer = setTimeout(end, 460); }
     (replay ? $("again") : document.querySelector("h1")).focus({ preventScroll: true }); replay = false;
   }
-  $("intro-skip").onclick = $("intro-all").onclick = () => hide();
-  box.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => hide(b.dataset.pick));
+  $("intro-skip").onclick = $("intro-all").onclick = hide;
   addEventListener("keydown", e => { if (e.key === "Escape" && isOpen) { e.preventDefault(); hide(); } });
   $("again").onclick = () => { replay = true; show(); };
-  hint.lastChild.onclick = () => { hint.hidden = true; $("again").focus({ preventScroll: true }); };
-  // After the first pick: one tip, once. Any other change to the picks puts it away.
-  new MutationObserver(() => {
-    if (stay) return; const n = picked(); if (n === was) return;
-    if (isOpen && n && !was) hide("", true);
-    else if (!isOpen && !was && n === 1 && get() === "1") { set("2"); hint.firstChild.textContent = "The green ones on top go best with what you’ve picked."; hint.hidden = false; }
-    else hint.hidden = true;
-    was = n;
-  }).observe($("picks"), { attributes: true, childList: true, subtree: true });
-  // After a switch the picks come back first, so the welcome knows about them.
-  if (stay) { replay = !!get(); ready(() => { stay = false; show(); }); } else if (root.classList.contains("intro")) show();
+  // The tile's own tap has run by now, so the pick is in, and a tile of the first page is gone from it. The path still knows where it was.
+  document.addEventListener("click", e => { if (!isOpen && !seen() && e.composedPath().some(x => x.id === "list" || x.id === "start-grid") && picks().length === 1) show(); });
+  // After a switch of language the picks come back first, so the welcome knows about them.
+  if (root.classList.contains("intro")) ready(() => { replay = !!seen(); setTimeout(show); });
 })();
 </script>
 <!-- ==== /INTRO (script) ==== -->
@@ -304,7 +282,7 @@ const talk = window.PlantJammerLang; all.forEach(x => talk.know(x, word(x), chan
 const pairs = pairScores(all), $ = id => document.getElementById(id), H = 128;
 const pic = x => `<svg viewBox="0 0 152 152" fill="none" aria-hidden="true">${icons[x.id]}</svg>`;
 const ENOUGH = 3, el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-let stack = [], surprise = false, cuisine = "", dish = "", fresh = -1;
+let stack = [], surprise = false, cuisine = "", dish = "", fresh = -1, every = false;
 /* ==== HOOKS: what a variant may use. Kept stable between versions; VARIANTS.md has the list. ==== */
 const places = Object.fromEntries([...document.querySelectorAll("[data-slot]")].map(e => [e.dataset.slot, e])), fills = new Map(), alters = { order: [], recipe: [] }, hears = [];
 for (const name of ["flavour-top", "flavour-bottom", "recipe-top", "recipe-ingredients", "recipe-steps", "recipe-bottom"]) { places[name] = el("div"); places[name].dataset.slot = name; }
@@ -337,7 +315,9 @@ window.PlantJammer = Object.freeze({ ...hookApi, extra: extraApi });
 const options = (id, any, from) => { $(id).append(new Option(any, "")); for (const [k, v] of Object.entries(from)) $(id).append(new Option(v.name, k)); };
 options("cuisine", "Cuisine", CUISINES); options("dish", "Dish", DISHES);
 const ok = i => fitsCuisine(all[i].id, cuisine) && fitsDish(all[i].id, dish), plus = i => lift(all[i].id, cuisine, dish), good = i => cooksWith(all[i].id, stack.map(s => all[s].id));
-const add = i => { stack.unshift(i); fresh = i; $("find").value = ""; $("findbox").hidden = true; $("look").setAttribute("aria-expanded", false); $("tunebox").hidden = true; $("tune").setAttribute("aria-expanded", false); };
+// What people start a meal with, most likely first. The first page shows twelve; the rest step in when some are gone, in a vegan version for one.
+const START = ["potato", "tomato", "egg", "carrot", "rice", "mushroom", "broccoli", "chickpea", "cauliflower", "aubergine", "sweetpotato", "pumpkin", "zucchini", "lentil", "spinach", "tofu"];
+const add = i => { stack.unshift(i); every = false; fresh = i; $("find").value = ""; $("findbox").hidden = true; $("look").setAttribute("aria-expanded", false); $("tunebox").hidden = true; $("tune").setAttribute("aria-expanded", false); };
 const tiles = all.map((x, i) => {
   const b = document.createElement("button"); b.dataset.name = x.name; b.innerHTML = pic(x) + `<b lang="${talk.lang}"></b><small></small>`;
   b.querySelector("b").textContent = x.name; b.onclick = () => { add(i); draw(true); };
@@ -355,12 +335,15 @@ function draw(toTop) {
   }
   tiles.forEach((x, i) => { if (!shown.has(i)) x.b.className = "t gone"; });
   $("list").style.height = Math.max(...down) * H + "px";
+  const first = stack.length || every || q || cuisine || dish || surprise ? [] : START.map(id => order.find(r => all[r.i].id === id)).filter(Boolean).slice(0, 12);
+  document.documentElement.classList.toggle("start", !!first.length);
+  $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => tiles[i].b.onclick() }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
   // What you picked sits on top of its own column, so you see at once what the dish has and lacks.
   $("picks").hidden = !stack.length;
   [...$("picks").firstElementChild.children].forEach((col, c) => {
     const mine = stack.filter(s => cols[all[s].id] === c);
     col.replaceChildren(...mine.map(s => {
-      const p = el("button", { className: "p" + (s === fresh ? " new" : ""), innerHTML: pic(all[s]) + "<span></span><i>×</i>", title: all[s].name });
+      const p = el("button", { className: "p" + (s === fresh ? " new" : ""), innerHTML: pic(all[s]) + "<span></span><i>×</i>", title: all[s].name }); p.dataset.name = all[s].name;
       p.querySelector("span").textContent = all[s].name; p.setAttribute("aria-label", "Remove " + all[s].name);
       p.onclick = () => { stack = stack.filter(x => x !== s); draw(); }; return p;
     }));
@@ -548,6 +531,7 @@ for (const box of document.querySelectorAll(".lang")) {
 $("go").onclick = () => open(page ? "recipe" : "flavour");
 addEventListener("hashchange", () => draw());
 $("clear").onclick = () => { stack = []; draw(true); };
+$("start-all").onclick = () => { every = true; draw(true); document.querySelector("h1").focus({ preventScroll: true }); };
 // Search and filters share one place under the title: opening one closes the other.
 const panel = which => {
   for (const [b, box] of [["look", "findbox"], ["tune", "tunebox"]]) { const show = b === which && $(box).hidden; $(box).hidden = !show; $(b).setAttribute("aria-expanded", show); }

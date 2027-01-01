@@ -27,6 +27,23 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
     buildApp({ out: plain }); buildApp({ out: mine, variant: CALM, build: "b1" }); buildApp({ out: loud, variant: { ...SAMPLE, feedback: undefined } }); buildApp({ out: rich, variant: { name: "Rich", feedback: SAMPLE.feedback }, extension: EXTENSION });
     const a = await serve(plain), b = await serve(mine, { api }), c = await serve(loud), d = await serve(rich, { api });
     await run("the core alone", () => journey(browser, a.url, { shots }));
+    await run("the first page: a few things to start with, then the columns explained once, then the columns", async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-GB" }), on = c => page.evaluate(c => document.documentElement.classList.contains(c), c), snap = async f => { if (shots) { await page.waitForTimeout(1700); await page.screenshot({ path: join(shots, f) }); } }; page.setDefaultTimeout(6000); await page.goto(a.url);
+      const names = await page.locator("#start-grid button").allInnerTexts(); assert.equal(names.length, 12); assert.ok(await page.locator("#list").isHidden() && await page.locator(".dock").isHidden() && await page.locator("#intro").isHidden());
+      assert.ok((await page.locator("#start-all").boundingBox()).y < 800, "it fits on one screen"); await snap("start.png");
+      await page.click("#start-grid button:nth-child(2)"); await page.getByText("Tomato it is. Now add a few more.").waitFor(); assert.ok(await page.locator("#intro-lang").isVisible());
+      assert.ok(await page.evaluate(() => { const h = document.getElementById("intro"); return h.scrollHeight <= h.clientHeight + 1; }), "the explanation fits"); await snap("columns.png");
+      await page.click("#intro-all"); await page.locator("#list").waitFor(); assert.equal(await page.locator("#picks button").count(), 1); await snap("after.png");
+      // Dropping the last one or starting over brings the first page back, without the explanation. So does opening the app again.
+      await page.click("#picks button"); await page.locator("#start").waitFor(); await page.click("#start-grid button"); await page.locator("#picks").waitFor(); assert.equal(await on("intro"), false); await page.click("#clear"); await page.locator("#start").waitFor();
+      await page.reload(); await page.locator("#start-grid button").first().waitFor(); await page.click("#start-all"); await page.locator("#list").waitFor(); assert.ok(await page.locator("#start").isHidden());
+      await page.reload(); await page.click("#look"); await page.fill("#find", "haz"); await page.locator("#list .t:not(.gone)", { hasText: "Hazelnut" }).waitFor(); await page.fill("#find", ""); await page.locator("#start").waitFor();
+      await page.click("#tune"); await page.selectOption("#dish", "soup"); await page.locator("#list").waitFor(); await page.click("#untune"); await page.locator("#start").waitFor();
+      await page.click("#again"); await page.click("#intro-all"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); assert.ok(await page.locator("#start").isVisible()); await page.close();
+    });
+    await run("the first page without animal products still has twelve", async () => {
+      const out = temp(); buildApp({ out, variant: { data: { remove: ["egg"] } } }); const s = await serve(out), page = await browser.newPage(); await page.goto(s.url); const ids = await page.locator("#start-grid button").allInnerTexts(); assert.equal(ids.length, 12); assert.ok(!ids.includes("Egg")); await page.close(); await s.close();
+    });
     await run("with the sample variant", () => journey(browser, b.url, { feedback: true, checks: CHECKS, shots: shots && join(shots, "variant") }));
     await run("the walk stops at a page that is too wide, broken text, a covered button and a failing check", async () => {
       for (const [bend, why] of [[{ css: "body{overflow:visible!important}#pick footer{width:600px;max-width:none}html{overflow-x:auto}" }, /px too wide/], [{ js: 'PlantJammer.slot("pick-top", () => "undefined")' }, /broken text/], [{ css: "#go,.logo{}body::after{content:'';position:fixed;inset:0;z-index:99}" }, /covers|Timeout|intercepts/], [{ js: "nothing()" }, /nothing is not defined|variable: nothing/], [{}, /never: .*no/]]) {
@@ -63,7 +80,7 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.waitForTimeout(1500); if (shots) await page.screenshot({ path: join(shots, "hello.png") });
       assert.ok(await page.evaluate(() => { const h = document.getElementById("change-this-app").shadowRoot.querySelector(".hi"); return h.scrollHeight <= h.clientHeight + 1; }), "the welcome fits on one screen");
       await page.click(".wish button:nth-child(2)"); assert.equal(await page.inputValue("textarea"), "Write the steps so my kids can help"); assert.ok(await page.isEnabled(".send"));
-      await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await page.click(".x"); await page.reload(); await page.waitForFunction(() => window.PlantJammer); await page.waitForTimeout(200); assert.ok(await page.locator(".hi").isHidden());
+      await page.click(".x"); await page.reload(); await page.waitForFunction(() => window.PlantJammer); await page.waitForTimeout(200); assert.ok(await page.locator(".hi").isHidden());
       await page.click("#again"); await page.locator(".hi").waitFor(); await page.click(".cook"); await page.waitForSelector(".hi", { state: "hidden" }); await page.click("#intro-skip"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro"));
       await page.click(".open"); await page.locator(".sheet").waitFor(); await page.close();
     });
@@ -132,8 +149,8 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
         const { texts, wide } = await page.evaluate(() => { const texts = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) if (!w.currentNode.parentElement.closest("script,style")) texts.push(w.currentNode.nodeValue); for (const e of document.querySelectorAll("[aria-label],[placeholder]")) texts.push(e.getAttribute("aria-label") ?? "", e.getAttribute("placeholder") ?? ""); const y = scrollY; scrollTo(99, y); const wide = scrollX; scrollTo(0, y); return { texts, wide }; });
         assert.deepEqual(texts.filter(t => /\b(the|with|and|your|you|add|drop|keep|pick|for|until|something|this|these|it|of|about|serve|how|or|goes|loves|fights|adds|brings)\b/i.test(t)), [], at); assert.ok(wide <= 1, `${at} is ${wide} px too wide`);
       };
-      await page.goto(a.url); await page.getByText("Willkommen zum").waitFor(); await look("the welcome", "welcome"); assert.equal(await page.locator("#intro-lang [aria-pressed=true]").getAttribute("aria-label"), "Deutsch"); assert.equal(await page.evaluate(() => document.documentElement.lang), "de");
-      await page.getByRole("button", { name: "Mit Tomaten anfangen" }).click(); await page.waitForFunction(() => PlantJammer.state().picks[0]?.id === "tomato"); await look("the pick page", "pick");
+      await page.goto(a.url); await page.getByText("Was hast du da?").waitFor(); await look("the first page", "start"); assert.equal(await page.locator("#start-lang [aria-pressed=true]").getAttribute("aria-label"), "Deutsch"); assert.equal(await page.evaluate(() => document.documentElement.lang), "de");
+      await page.getByRole("button", { name: "Mit Tomaten anfangen" }).click(); await page.waitForFunction(() => PlantJammer.state().picks[0]?.id === "tomato"); await page.getByText("Willkommen zum").waitFor(); await look("the welcome", "welcome"); await page.click("#intro-all"); await look("the pick page", "pick");
       await page.click("#look"); for (const [q, id] of [["kürb", "Kürbis"], ["pumpk", "Kürbis"]]) { await page.fill("#find", q); await page.locator("#list .t:not(.gone) b", { hasText: id }).first().waitFor(); } await page.click("#look");
       const ids = await page.evaluate(() => PlantJammer.ingredients.map(x => x.id)); let seed = 3; const rnd = n => (seed = (seed * 16807) % 2147483647) % n;
       for (let k = 0; k < 40; k++) {
@@ -153,15 +170,15 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
         await page.waitForFunction(() => document.querySelector("#intro .intro-cols svg")); const drawn = await page.locator("#intro .intro-cols svg").count();
         for (const [to, text] of [["de", "Willkommen zum"], ["en", "Welcome to"], ["de", "Willkommen zum"]]) {
           await page.click(`#intro-lang [lang=${to}]`); await page.waitForFunction(l => document.documentElement.lang === l && window.PlantJammer, to); await page.waitForTimeout(700);
-          assert.ok(await page.locator("#intro-t").isVisible(), `gone after ${to}`); assert.ok((await page.locator("#intro-t").innerText()).startsWith(text)); assert.equal(await page.locator("#intro .intro-cols svg").count(), drawn); assert.ok(await page.locator("#intro-hint").isHidden());
+          assert.ok(await page.locator("#intro-t").isVisible(), `gone after ${to}`); assert.ok((await page.locator("#intro-t").innerText()).startsWith(text)); assert.equal(await page.locator("#intro .intro-cols svg").count(), drawn);
           assert.equal(await page.evaluate(() => PlantJammer.state().picks.length), n);
         }
         await page.click("#intro-all"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await page.reload(); await page.waitForFunction(() => window.PlantJammer); await page.waitForTimeout(200); assert.ok(await page.locator("#intro-t").isHidden(), "the welcome came back by itself");
       };
       const seen = [["plantjammer-intro", "1"], ["plantjammer-yours", "1"]];
-      { const { ctx, page } = await opened(a.url, []); await both(page, 0); await ctx.close(); }
+      { const { ctx, page } = await opened(a.url, []); await page.click("#start-grid button"); await both(page, 1); await ctx.close(); }
       for (const picks of [[], ["tomato"], ["tomato", "basil"]]) { const { ctx, page } = await opened(a.url, picks, seen); await page.click("#again"); await both(page, picks.length); await ctx.close(); }
-      list = []; const { ctx, page } = await opened(b.url, [], [["plantjammer-yours", "1"]]); await both(page, 0); await ctx.close();
+      list = []; const { ctx, page } = await opened(b.url, [], [["plantjammer-yours", "1"]]); await page.click("#start-grid button"); await both(page, 1); await ctx.close();
     });
     // On the home screen iOS once pushed the page down by the status bar and left the round buttons half off the screen. So the page takes the whole screen and keeps clear of the edges itself.
     if (name === "chromium") await run("an iPhone's status bar and home bar: nothing sits under them, and both round buttons are whole", async () => {

@@ -51,7 +51,7 @@ export async function serve(dir, { api = {}, headers = {} } = {}) {
 }
 
 /**
- * One walk through the app on a phone-sized page: welcome, three picks, flavour, recipe, and back again with the picks kept.
+ * One walk through the app on a phone-sized page: the first page, three picks with the columns explained after the first, flavour, recipe, and back again with the picks kept.
  * browser: a Playwright browser. feedback: is the "Change this app" button there? checks: the text of a variant's own checks (VARIANTS.md).
  * Nothing outside `url` can be reached. Gives back the names of what was checked.
  */
@@ -80,15 +80,15 @@ export async function journey(browser, url, { feedback = false, checks = "", sho
       await page.waitForFunction(() => document.documentElement.classList.contains("yours") && document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.id === "change-this-app"); if (shots) { await page.waitForTimeout(300); await page.screenshot({ path: join(shots, "welcome.png") }); }
       await page.keyboard.press("Escape"); await page.waitForFunction(() => !document.documentElement.classList.contains("yours"));
     });
-    await step("the pick page", async () => { await page.evaluate(() => document.documentElement.classList.contains("intro") && document.getElementById("intro-skip").click()); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await sound("pick"); });
+    await step("the pick page", async () => { await page.evaluate(() => document.documentElement.classList.contains("intro") && document.getElementById("intro-skip").click()); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); await page.waitForSelector("#start-grid button", { state: "visible" }); await sound("start"); await page.click("#start-all"); await sound("pick"); });
     await step("three taps bring the arrow", async () => {
       for (let n = 1; n <= 3; n++) {
         const id = await page.evaluate(() => { const t = [...document.querySelectorAll("#list .t:not(.gone)")].map(b => [b, b.getBoundingClientRect()]).filter(([, r]) => r.top > 0).sort((a, b) => a[1].top - b[1].top || a[1].left - b[1].left)[0]; t[0].id = "journey-tile"; return t[0].id; });
         await page.click("#" + id); await page.evaluate(() => document.getElementById("journey-tile").removeAttribute("id"));
         await page.waitForFunction(k => PlantJammer.state().picks.length === k, n);
+        if (n === 1) { await page.waitForFunction(() => document.documentElement.classList.contains("intro")); await page.click("#intro-all"); await page.waitForFunction(() => !document.documentElement.classList.contains("intro")); }
       }
       await page.waitForSelector("#go", { state: "visible" });
-      await page.evaluate(() => { const x = document.querySelector("#intro-hint button"); if (!document.getElementById("intro-hint").hidden) x.click(); });
     });
     await step("the flavour page", async () => { await page.click("#go"); await page.waitForFunction(() => PlantJammer.state().page === "flavour"); assert.ok(await page.locator(".ring").isVisible(), "the wheel is gone"); await sound("flavour"); });
     await step("a whole recipe", async () => {
@@ -103,7 +103,7 @@ export async function journey(browser, url, { feedback = false, checks = "", sho
       for (const name of names) await step(name, async () => {
         const { ctx, page } = await fresh();
         try {
-          await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(url); await page.waitForFunction(() => window.PlantJammer);
+          await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); }); await page.goto(url); await page.waitForFunction(() => window.PlantJammer); await page.evaluate(() => document.getElementById("start-all").click()); // past the first page too: all ingredients in their columns
           await page.evaluate(`(async () => { const all = ${checks}; const wait = async (fn, what = "it") => { for (let i = 0; i < 60; i++) { const v = await fn(); if (v) return v; await new Promise(r => setTimeout(r, 50)); } throw new Error("waited 3 seconds for " + what); };
             const ok = (v, what) => { if (!v) throw new Error(what || "not true"); }; await all[${JSON.stringify(name)}]({ app: window.PlantJammer, wait, ok, $: s => document.querySelector(s), $$: s => [...document.querySelectorAll(s)] }); })()`);
         } finally { await ctx.close(); }
