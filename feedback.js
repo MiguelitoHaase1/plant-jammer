@@ -22,14 +22,14 @@ button{border:0;background:none;cursor:pointer;min-height:44px}:focus-visible{ou
 .lem{display:block;aspect-ratio:400/311;background:var(--lemon) center/contain no-repeat;position:relative}
 .pack>.lem{position:absolute;top:0;left:22px;width:88px}.alone-back .pack>.lem{display:none}
 .lem s{position:absolute;left:88%;top:36%;font-size:24px;line-height:1;font-weight:600;color:#fff;text-decoration:none;opacity:0}
-.sheet{position:relative;pointer-events:auto;outline:0;min-height:0;max-height:66dvh;margin:0 10px max(10px,env(safe-area-inset-bottom));padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:32px;border:1px solid #ffffffc9;background:linear-gradient(155deg,#ffffffd9,#ffffff9e 42%,#ffffffc7);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 6px #ffffff8c,0 16px 48px #06392e66}
+.sheet{position:relative;pointer-events:auto;outline:0;min-height:0;max-height:66dvh;margin:0 10px max(10px,env(safe-area-inset-bottom));padding:14px 16px;overflow-y:auto;overscroll-behavior:contain;border-radius:32px;border:1px solid #ffffffc9;background:linear-gradient(155deg,#ffffffe6,#ffffffc2 42%,#ffffffdb);-webkit-backdrop-filter:blur(22px) saturate(1.9);backdrop-filter:blur(22px) saturate(1.9);box-shadow:inset 0 2px 2px #fff,inset 0 -2px 6px #ffffff8c,0 16px 48px #06392e66}
 @media(prefers-reduced-transparency:reduce){.sheet,.aim{background:#fff}}
 .alone-back .sheet{min-height:100dvh;max-height:none;margin:0;padding:20px 20px max(20px,env(safe-area-inset-bottom));border-radius:0;background:#fff}
 .aim{position:absolute;right:20px;top:12px;max-width:calc(100% - 140px);padding:8px 16px;border-radius:20px;background:#0B5A49e6;color:#fff;font-size:14px;font-weight:600;line-height:1.3;white-space:nowrap;box-shadow:0 4px 16px #06392e55}.alone-back .aim{display:none}
 .mark{position:fixed;z-index:58;pointer-events:none;border-radius:16px;box-shadow:0 0 0 3px #F7C948,0 0 0 6px #06392ecc,0 0 26px 8px #F7C94888;transition:left .18s,top .18s,width .18s,height .18s}
-.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.sheet h2{flex:1;font:600 24px/1.1 "Fraunces",Georgia,serif}.bk{width:40px;font-size:30px;line-height:1;color:#0B5A49;margin-left:-10px}.x{width:44px;font-size:26px;color:#5B6664;margin-right:-10px}.alone-back .x{display:none}
-p{margin-top:6px;color:#5B6664}textarea{display:block;width:100%;min-height:60px;margin-top:6px;padding:11px 14px;border:2px solid #8FA39D;border-radius:20px;resize:none;field-sizing:content;max-height:132px;background:#ffffffd9;transition:border-color .2s,box-shadow .2s}
-textarea::placeholder{color:#5B6664}textarea:focus{outline:0;border-color:#0B5A49;box-shadow:0 0 0 4px #45DFB155}
+.head{display:flex;justify-content:space-between;align-items:center}h2{font-size:23px;font-weight:600}.sheet h2{flex:1;font:600 24px/1.1 "Fraunces",Georgia,serif}.bk{width:40px;font-size:30px;line-height:1;color:#0B5A49;margin-left:-10px}.x{width:44px;font-size:26px;color:#44504D;margin-right:-10px}.alone-back .x{display:none}
+p{margin-top:6px;color:#44504D}textarea{display:block;width:100%;min-height:60px;margin-top:6px;padding:11px 14px;border:2px solid #8FA39D;border-radius:20px;resize:none;field-sizing:content;max-height:132px;background:#ffffffd9;transition:border-color .2s,box-shadow .2s}
+textarea::placeholder{color:#44504D}textarea:focus{outline:0;border-color:#0B5A49;box-shadow:0 0 0 4px #45DFB155}
 .send{width:100%;min-height:52px;margin-top:8px;border-radius:27px;background:#0B5A49;color:#fff;font-size:17px;font-weight:600;transition:transform .15s,opacity .2s}.send:active{transform:scale(.97)}.send:disabled{opacity:.45}
 .mic{width:100%;min-height:52px;margin-top:8px;border-radius:26px;background:#45DFB1;color:#06392E;font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s}.mic:active{transform:scale(.97)}.mic svg{width:26px;height:26px;stroke:#06392E}.mic.on{background:#F7C948}.mic span{font:inherit;color:inherit}
 .box{display:flex;flex-wrap:wrap;gap:0 8px;align-items:flex-end}.box textarea{flex:1 0 100%}
@@ -42,28 +42,28 @@ textarea::placeholder{color:#5B6664}textarea:focus{outline:0;border-color:#0B5A4
 .looks{display:flex;gap:10px;margin:0 -16px;padding:4px 16px 8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}.look{flex:none;width:116px;height:136px;padding:10px;border-radius:22px;scroll-snap-align:center;text-align:left;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 3px 10px #06392e40;transition:transform .15s}.look b{font:inherit;color:inherit;line-height:1.05;font-size:18px}.look i{display:flex;gap:5px}.look u{width:20px;height:20px;border-radius:50%}
 .idea[aria-pressed=true],.look[aria-pressed=true]{outline:3px solid #0B5A49;outline-offset:1px}
 .past{width:100%;display:flex;align-items:center;gap:10px;min-height:48px;margin-top:8px;padding:0 4px;text-align:left;border-top:1px solid #06392e26}.past b{font:600 26px/1 "Fraunces",Georgia,serif;color:#0B5A49}.past span{flex:1}.past u{font-weight:600;color:#0B5A49;text-underline-offset:3px}
-.say:empty{display:none}.say{color:#A3243A}.say.ok{color:#0B5A49}.new{width:100%;margin-bottom:6px;border-radius:27px;min-height:56px;background:#45DFB1;font-size:17px;font-weight:600;color:#06392E}
+.say:empty{display:none}.say{color:#8A1A2E}.say.ok{color:#0B5A49}.new{width:100%;margin-bottom:6px;border-radius:27px;min-height:56px;background:#45DFB1;font-size:17px;font-weight:600;color:#06392E}
 .stage{margin:12px 0 2px;padding:14px 12px 12px;border-radius:16px;background:#E4F9F1}.stage ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);position:relative}
 .stage li{border:0;padding:0;display:block;text-align:center;font-size:14px;color:#4A5553;position:relative}.stage li::before{content:"";display:block;width:16px;height:16px;margin:4px auto 8px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #7FA99B;position:relative;z-index:1}
 .stage li+li::after{content:"";position:absolute;top:11px;right:50%;width:100%;height:2px;background:#A9CFC1}
 .stage .did::before{background:#0F7F6B;box-shadow:none}.stage .did+li::after{background:#0F7F6B}.stage .now{font-weight:600;color:#06392E}.stage .now::before{background:#F7C948;box-shadow:0 0 0 3px #0B5A49}
 .stage p{font-size:15px;text-align:center;margin-top:8px;color:#3C4846}
 ul{list-style:none;padding:0;margin-top:14px}ul li{border-top:1px solid #DDE3E1;padding:12px 0;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center}
-li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#5B6664;overflow-wrap:anywhere}
+li b{font-weight:500;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}li span{grid-column:1/-1;font-size:15px;color:#44504D;overflow-wrap:anywhere}
 li b s{display:inline-block;min-width:26px;margin-right:8px;padding:0 7px;border-radius:13px;background:#0B5A49;color:#fff;font-size:14px;line-height:26px;font-weight:600;text-align:center;text-decoration:none}li time{font:inherit;color:inherit}
 .rank{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:16px;background:#0B5A49}.rank *{color:#fff}.rank>b{font:600 46px/1 "Fraunces",Georgia,serif;color:#45DFB1}.rank strong{display:block;font-weight:600}.rank small{display:block;font-size:14px;line-height:1.3;color:#E9FBF4}
 .bar{grid-column:1/-1;height:10px;margin-top:12px;border-radius:5px;background:#ffffff2e;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:#F7C948}.all{width:100%;color:#0B5A49;font-weight:600;border-top:1px solid #DDE3E1}
 .yay .won{width:fit-content;margin:12px auto 0;padding:7px 16px;border-radius:18px;background:#F7C948;color:#06392E;font-weight:600}.yay .won.small{padding:0;background:none;color:#45DFB1}
-li span.busy{color:#A34A08}li span.live{color:#0F7F6B}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
+li span.busy{color:#8A3C04}li span.live{color:#0B5A49}li span.failed{color:#A3243A}.undo,.again{color:#0B5A49;font-weight:600;padding:0 6px}
 .hi{position:fixed;inset:0;z-index:62;overflow-y:auto;overscroll-behavior:contain;background:#0B5A49;outline:0;text-align:center;display:flex;padding:max(14px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom))}.hi :focus-visible{outline-color:#fff}
 .hi>div{width:100%;max-width:400px;margin:auto;display:flex;flex-direction:column;align-items:center}.hi .lem{width:min(210px,23vh)}
 .hi h2{font:600 clamp(31px,5vh,40px)/1.06 "Fraunces",Georgia,serif;letter-spacing:-.01em;margin-top:10px;color:#fff;text-wrap:balance}.hi h2 em{font:italic 500 1em/1.06 "Fraunces",Georgia,serif;color:#45DFB1}
 .hi p{color:#E9FBF4;font-size:17px;margin-top:10px;text-wrap:balance}
 .meet{display:flex;align-items:center;gap:14px;text-align:left;margin-top:clamp(14px,2.6vh,24px)}.meet .pen{flex:none;box-shadow:0 0 0 5px #45DFB155}.meet p{margin:0;text-wrap:pretty}
-.extras{width:100%;display:grid;gap:8px;margin-top:14px}.extra{width:100%;display:grid;grid-template-columns:34px 1fr 50px;gap:0 12px;align-items:center;min-height:68px;padding:10px 14px;border-radius:16px;background:#fff;text-align:left}.sheet .extra{background:#E4F9F1}
+.extras{width:100%;display:grid;gap:8px;margin-top:14px}.extra{width:100%;display:grid;grid-template-columns:34px 1fr 50px;gap:0 12px;align-items:center;min-height:68px;padding:10px 14px;border-radius:16px;background:#fff;text-align:left}
 .extra svg{width:32px;height:32px;stroke:#B8327A;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.extra b{display:block;font-weight:600}.extra small{display:block;font-size:14px;line-height:1.3;color:#4A5553}
 .extra u{width:50px;height:30px;border-radius:15px;background:#8A9995;position:relative;transition:background .2s;text-decoration:none}.extra u::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005;transition:transform .28s cubic-bezier(.3,1.7,.5,1)}
-.extra[aria-checked=true] u{background:#0F7F6B}.extra[aria-checked=true] u::after{transform:translateX(20px)}.sheet h3{font-weight:600;margin-top:16px}.sheet h3+.extras{margin-top:8px}
+.extra[aria-checked=true] u{background:#0F7F6B}.extra[aria-checked=true] u::after{transform:translateX(20px)}
 .wish{width:100%;display:grid;gap:8px;margin-top:clamp(12px,2.2vh,20px)}.wish button{width:100%;min-height:48px;padding:8px 16px;border-radius:16px 16px 16px 4px;background:#fff;text-align:left;font-weight:500;line-height:1.25;transition:transform .15s}.wish button:active{transform:scale(.96)}
 .hi .small{font-size:15px}.first{width:100%;min-height:54px;margin-top:clamp(12px,2.4vh,22px);border-radius:27px;background:#45DFB1;color:#06392E;font-size:17px;font-weight:600}.cook{color:#fff;margin-top:4px;padding:0 16px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 .yay{position:fixed;z-index:64;left:50%;bottom:24px;translate:-50% 0;width:min(440px,100% - 24px);padding:56px 20px 18px;border-radius:24px;background:#0B5A49;color:#fff;text-align:center;box-shadow:0 14px 44px #06392e88}
@@ -193,7 +193,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
       const words = brief(c.text); what.textContent = c.kind === "undo" ? "Undo: " + words : words; if (c.n) { const s = document.createElement("s"); s.textContent = c.n; s.setAttribute("aria-label", `Change ${c.n}:`); what.prepend(s); } how.textContent = WORDS[c.status] + (c.at && !busy(c) ? ` ${new Date(c.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "") + (c.note ? ". " + c.note : "");
       how.className = busy(c) ? "busy" : c.status; li.append(what);
       if (c.undoable && !now) act("undo", "Undo", "Undo: ", () => send({ undo: c.id }));
-      else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { hush(true); go("main"); fill(brief(c.text)); $("textarea").focus(); });
+      else if (c.status === "failed" && c.kind !== "undo") act("again", "Say it again", "Say it again: ", () => { hush(true); begin(brief(c.text)); go("main"); $("textarea").focus(); });
       li.append(how); return li;
     }));
     $(".past b").textContent = made || ""; $(".past span").textContent = made ? (made === 1 ? "change" : "changes") + " made" : "Earlier wishes"; tell();
@@ -248,29 +248,31 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     ["Football commentator", "“And the onion goes in! What a move!”", "Write the recipes like an excited football commentator", /football/i],
     ["My first time cooking", "“Medium heat is the middle of the dial.”", "Explain each step as if I’ve never cooked before", /never cooked/i],
   ];
-  let view = "main", wished = "", idea = "", thing = null, worn = null, bits = [];
+  let view = "main", wished = "", ideas = {}, thing = null, worn = null, bits = [];
   const app = () => window.PlantJammer, now = () => app()?.state?.(), make = (tag, name, text) => Object.assign(document.createElement(tag), { className: name, textContent: text ?? "" });
-  // An idea goes into the box, so it can still be changed. Another idea takes its place; his own words stay.
-  function put(text, from) { if (sending) return; hush(true); const is = $("textarea").value.trim(), own = idea && is.endsWith(idea) ? is.slice(0, -idea.length).trim() : is; idea = text; fill([own, text].filter(Boolean).join("\n")); root.querySelectorAll(".idea,.look").forEach(x => x.setAttribute("aria-pressed", x === from)); say(""); }
-  const card = (title, text, quote) => { const b = make("button", "idea", title); if (quote) b.append(make("small", "", quote)); b.setAttribute("aria-pressed", text === idea); b.onclick = () => put(text, b); return b; };
+  // An idea goes into the box, so it can still be changed. Another idea of the same kind takes its place; the rest and his own words stay.
+  function put(kind, text, from) { if (sending) return; hush(true); const is = $("textarea").value.trim(), old = ideas[kind]; ideas[kind] = text; fill(old && is.includes(old) ? is.replace(old, () => text).replace(/\n{2,}/g, "\n").trim() : [is, text].filter(Boolean).join("\n")); root.querySelectorAll(".idea,.look").forEach(x => x.setAttribute("aria-pressed", x === from)); say(""); }
+  const card = (kind, title, text, quote) => { const b = make("button", "idea", title); if (quote) b.append(make("small", "", quote)); b.setAttribute("aria-pressed", text === ideas[kind]); b.onclick = () => { if (kind === "food") { bits = []; root.querySelectorAll(".bit").forEach(x => x.setAttribute("aria-pressed", false)); } put(kind, text, b); }; return b; };
+  const ask = l => `Give the whole app a new look: ${l[0]}. ${l[1][0].toUpperCase() + l[1].slice(1)}.`;
   // The look over the live app. null: back to how it was.
-  function wear(l) { worn = l; document.getElementById("look-on-trial")?.remove(); if (l) document.head.append(Object.assign(document.createElement("style"), { id: "look-on-trial", textContent: l[4] })); }
+  function wear(l) { worn = l; dress(l); }
+  function dress(l) { document.getElementById("look-on-trial")?.remove(); if (l) document.head.append(Object.assign(document.createElement("style"), { id: "look-on-trial", textContent: l[4] })); }
   const OPTS = {
-    looks: () => { const row = make("div", "looks"); row.append(...LOOKS.map(l => { const b = make("button", "look"), dots = make("i"); b.style.cssText = `background:${l[2][0]};color:${l[0] === "Night market" ? "#fff" : "#111"};font:${l[3]}`; b.append(make("b", "", l[0]), dots); for (const c of l[2]) { const u = make("u"); u.style.cssText = `background:${c};box-shadow:0 0 0 1px #8888`; dots.append(u); } b.setAttribute("aria-pressed", worn === l); b.onclick = () => { if (sending) return; wear(l); put(`Give the whole app a new look: ${l[0]}. ${l[1][0].toUpperCase() + l[1].slice(1)}.`, b); confetti(...middle(b), { n: 24, power: 9, wide: 1.2 }); }; return b; })); return [make("p", "", "Tap one to try it on."), row]; },
-    words: () => { let tongue = ""; try { const l = (navigator.languages ?? []).find(l => !/^(en|de)\b/i.test(l)); tongue = l ? new Intl.DisplayNames("en", { type: "language" }).of(l.split("-")[0]) : ""; } catch {} return [...VOICES, ...(tongue ? [[`In ${tongue}`, "", `Write the recipes in ${tongue}`, new RegExp(tongue, "i")]] : [])].filter(v => !v[3].test(wished)).map(v => card(v[0], v[2], v[1])); },
+    looks: () => { const row = make("div", "looks"); row.append(...LOOKS.map(l => { const b = make("button", "look"), dots = make("i"); b.style.cssText = `background:${l[2][0]};color:${l[0] === "Night market" ? "#fff" : "#111"};font:${l[3]}`; b.append(make("b", "", l[0]), dots); for (const c of l[2]) { const u = make("u"); u.style.cssText = `background:${c};box-shadow:0 0 0 1px #8888`; dots.append(u); } b.setAttribute("aria-pressed", worn === l); b.onclick = () => { if (sending) return; wear(l); put("looks", ask(l), b); confetti(...middle(b), { n: 24, power: 9, wide: 1.2 }); }; return b; })); return [make("p", "", "Tap one to try it on."), row]; },
+    words: () => { let tongue = ""; try { const l = (navigator.languages ?? []).find(l => !/^(en|de)\b/i.test(l)); tongue = l ? new Intl.DisplayNames("en", { type: "language" }).of(l.split("-")[0]) : ""; } catch {} return [...VOICES, ...(tongue ? [[`In ${tongue}`, "", `Write the recipes in ${tongue}`, new RegExp(tongue, "i")]] : [])].filter(v => !v[3].test(wished)).map(v => card("words", v[0], v[2], v[1])); },
     food: () => {
       const list = app()?.ingredients ?? [], has = new Set(list.map(x => x.name.toLowerCase())), plants = !["egg", "butter", "feta"].some(id => list.some(x => x.id === id)), last = now()?.picks?.at(-1)?.name.toLowerCase(), row = make("div", "bits");
-      row.append(...["Smoked tofu", ...(plants ? [] : ["Halloumi", "Burrata", "Salmon"]), "Harissa", "Jackfruit", "Sauerkraut", "Dates", "Gochujang", "Seitan", "Pasta"].filter(n => !has.has(n.toLowerCase()) && !wished.toLowerCase().includes(n.toLowerCase())).map(n => { const b = make("button", "bit", n), low = n.toLowerCase(); b.setAttribute("aria-pressed", bits.includes(low)); b.onclick = () => { if (sending) return; bits = bits.includes(low) ? bits.filter(x => x !== low) : [...bits, low]; b.setAttribute("aria-pressed", bits.includes(low)); put(bits.length ? `Add ${bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " : ""}${bits.at(-1)} to the ingredients` : ""); }; return b; }));
-      return [make("p", "", "Tap as many as you like."), row, ...(last ? [card(`More things that go with ${last}`, `Add three more ingredients that go well with ${last}`)] : [])];
+      row.append(...["Smoked tofu", ...(plants ? [] : ["Halloumi", "Burrata", "Salmon"]), "Harissa", "Jackfruit", "Sauerkraut", "Dates", "Gochujang", "Seitan", "Pasta"].filter(n => !has.has(n.toLowerCase()) && !wished.toLowerCase().includes(n.toLowerCase())).map(n => { const b = make("button", "bit", n), low = n.toLowerCase(); b.setAttribute("aria-pressed", bits.includes(low)); b.onclick = () => { if (sending) return; bits = bits.includes(low) ? bits.filter(x => x !== low) : [...bits, low]; b.setAttribute("aria-pressed", bits.includes(low)); put("food", bits.length ? `Add ${bits.length > 1 ? bits.slice(0, -1).join(", ") + " and " : ""}${bits.at(-1)} to the ingredients` : ""); }; return b; }));
+      return [make("p", "", "Tap as many as you like."), row, ...(last ? [card("food", `More things that go with ${last}`, `Add three more ingredients that go well with ${last}`)] : [])];
     },
-    more: () => { const s = now(), dish = s?.page === "recipe" && s.recipe?.real ? s.recipe.name.toLowerCase() : ""; return [[dish ? `Let me save this ${dish} and find it again` : "Let me save the recipes I like", /\bsave|favou?rite/i], ["Make a shopping list of what I don’t have", /shopping/i], ["Put a timer on the steps that need one", /timer/i], ["Ask how many people are eating, and give amounts", /how many|amount/i]].filter(([, done]) => !done.test(wished)).map(([t]) => card(t, t)); },
+    more: () => { const s = now(), dish = s?.page === "recipe" && s.recipe?.real ? s.recipe.name.toLowerCase() : ""; return [[dish ? `Let me save this ${dish} and find it again` : "Let me save the recipes I like", /\bsave|favou?rite/i], ["Make a shopping list of what I don’t have", /shopping/i], ["Put a timer on the steps that need one", /timer/i], ["Ask how many people are eating, and give amounts", /how many|amount/i]].filter(([, done]) => !done.test(wished)).map(([t]) => card("more", t, t)); },
   };
-  function suggest() { const list = thing ? thing.ideas.map(t => card(t, t)) : OPTS[view]?.() ?? []; $(".opts").hidden = !list.length || view === "log"; const rail = make("div", "rail"), cards = list.filter(x => x.matches(".idea")); rail.append(...cards); $(".opts").replaceChildren(...list.filter(x => !cards.includes(x)), ...(cards.length ? [rail] : [])); }
+  function suggest() { const list = thing ? thing.ideas.map(t => card("thing", t, t)) : OPTS[view]?.() ?? []; $(".opts").hidden = !list.length || view === "log"; const rail = make("div", "rail"), cards = list.filter(x => x.matches(".idea")); rail.append(...cards); $(".opts").replaceChildren(...list.filter(x => !cards.includes(x)), ...(cards.length ? [rail] : [])); }
   function go(to) {
-    view = to; const main = to === "main", past = to === "log"; $("#t").textContent = KINDS[to]?.[1] ?? (past ? "Your changes" : "What should change?"); $(".bk").hidden = main || !!alone; $(".box").hidden = past && !alone; $(".log").hidden = !past && !alone; $(".cats").hidden = !main || !!thing || !!alone; $(".past").classList.toggle("off", !main || !!alone); if (past) say(""); suggest(); tell(); slim(); $(".sheet").scrollTop = 0;
+    view = to; const main = to === "main", past = to === "log"; $("#t").textContent = KINDS[to]?.[1] ?? (past ? "Your changes" : "What should change?"); $(".bk").hidden = main || !!alone; $(".box").hidden = past && !alone; $(".log").hidden = !past && !alone; $(".cats").hidden = !main || !!thing || !!alone; $(".past").classList.toggle("off", !main || !!alone); if (past) { hush(true); say(""); } suggest(); tell(); slim(); $(".sheet").scrollTop = 0;
   }
   const tell = () => { $(".past").hidden = $(".past").classList.contains("off") || !$("ul").children.length; $(".aim").hidden = view === "log" || !!thing; };
-  $(".cats").append(...Object.entries(KINDS).map(([id, [name, , hue, art]]) => { const b = document.createElement("button"); b.innerHTML = `<svg viewBox="0 0 24 24" style="stroke:${hue}" aria-hidden="true">${art}</svg>`; b.append(name); b.dataset.go = id; b.onclick = () => go(id); return b; }));
+  $(".cats").append(...Object.entries(KINDS).map(([id, [name, , hue, art]]) => { const b = document.createElement("button"); b.innerHTML = `<svg viewBox="0 0 24 24" style="stroke:${hue}" aria-hidden="true">${art}</svg>`; b.append(name); b.dataset.go = id; b.onclick = () => { go(id); $(".sheet").focus({ preventScroll: true }); }; return b; }));
   $(".bk").onclick = () => { go("main"); $(".sheet").focus({ preventScroll: true }); }; $(".past").onclick = () => { go("log"); $(".sheet").focus({ preventScroll: true }); };
 
   // While the panel is open, a tap on the app chooses what to talk about. Nothing in the app itself reacts to it.
@@ -286,18 +288,26 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     ["h1,h2,h3,p,li,small,footer,[data-slot]>*", e => { const n = short(e.textContent); return [n, `the text “${n}”`, ["Say this in a funnier way", "Make this bigger", "Hide this"]]; }],
   ];
   function place() { const m = $(".mark"), e = thing?.el; m.hidden = !e?.isConnected || !e.getClientRects().length; if (m.hidden) return; const r = e.getBoundingClientRect(); m.style.cssText = `left:${r.left - 2}px;top:${r.top - 2}px;width:${r.width + 4}px;height:${r.height + 4}px`; }
+  // Another thing: the ideas for the last one go, his own words stay.
+  function drop() { const t = $("textarea"), left = Object.values(ideas).filter(Boolean).reduce((v, i) => v.replace(i, ""), t.value).replace(/\n{2,}/g, "\n").trim(); left !== t.value.trim() ? fill(left) : draft(); ideas = {}; bits = []; wear(null); }
   function choose(el) {
     hush(true); let hit = null, tells = null; for (const [css, fn] of PARTS) if ((hit = el?.closest?.(css))) { tells = fn; break; }
     const [name, about, ideas] = hit ? tells(hit) : el ? ["This page", "the whole page", ["Make this page calmer", "Make everything here bigger", "Put the most important thing first"]] : [];
-    thing = el ? { el: hit, name, about: about + ` on the ${now()?.page ?? "pick"} page`, ideas } : null; if (thing && idea) fill($("textarea").value.trim() === idea ? "" : $("textarea").value); if (thing) { idea = ""; wear(null); bits = []; }
-    $(".thing").hidden = !thing; $(".thing span").textContent = name ?? ""; $(".thing").setAttribute("aria-label", `About ${name}. Tap to let go`); place(); go("main"); if (thing) confetti(...middle($(".thing")), { n: 12, power: 6, wide: 1.4 });
+    thing = el ? { el: hit, name, about: about + ` on the ${now()?.page ?? "pick"} page`, ideas } : null; drop();
+    $(".thing").hidden = !thing; $(".thing span").textContent = name ?? ""; $(".thing").setAttribute("aria-label", `About ${name}. Tap to let go`); place(); go("main"); if (thing) { $(".thing").focus({ preventScroll: true }); confetti(...middle($(".thing")), { n: 12, power: 6, wide: 1.4 }); }
   }
-  $(".thing").onclick = () => choose(null);
-  addEventListener("click", e => { if (!editing() || e.composedPath().includes(host)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!sending) choose(e.target); }, true);
+  $(".thing").onclick = () => { choose(null); $(".sheet").focus({ preventScroll: true }); };
+  addEventListener("click", e => { if (!editing() || e.composedPath().includes(host)) return; e.preventDefault(); e.stopImmediatePropagation(); if (!sending) choose(FIELDS().find(f => { if (!e.target.contains(f)) return false; const r = f.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }) ?? e.target); }, true);
+  // A list or a search field would open before the click comes, so a tap goes through it and the keys don't reach it.
+  const FIELDS = () => [...document.querySelectorAll("select,input")].filter(f => f.getClientRects().length);
+  addEventListener("keydown", e => { if (!editing() || e.composedPath().includes(host) || /^(Tab|Escape)$/.test(e.key)) return; e.stopImmediatePropagation(); if (e.target.matches?.("select,input")) { e.preventDefault(); if (/^(Enter| )$/.test(e.key) && !sending) choose(e.target); } }, true);
   for (const on of ["scroll", "resize"]) addEventListener(on, () => { if (thing) place(); }, { capture: true, passive: true });
   // What goes out: what was tapped, the words, and the look he had on.
   const BRACKET = /\n\n\[[\s\S]*$/, brief = t => t.replace(BRACKET, "");
-  function whole(text) { const said = thing ? `${thing.about[0].toUpperCase() + thing.about.slice(1)}: ${text}` : text, seen = worn && text.includes(worn[0]) ? `\n\n[This look was tried on in the app, and it was liked. Start from its css and finish it on every page: ${worn[4]}]` : ""; return (said + (said.length + seen.length <= 2000 ? seen : "")).slice(0, 2000); }
+  // Kept for next time, with what it's about: after a reload nothing is chosen any more.
+  const draft = () => { const v = $("textarea").value; store.set(DRAFT, v.trim() ? about(v) : null); };
+  const about = text => thing ? `${thing.about[0].toUpperCase() + thing.about.slice(1)}: ${text}` : text;
+  function whole(text) { const said = about(text), seen = worn && text.includes(worn[0]) ? `\n\n[This look was tried on in the app, and it was liked. Start from its css and finish it on every page: ${worn[4]}]` : ""; return (said + (said.length + seen.length <= 2000 ? seen : "")).slice(0, 2000); }
   $(".mic").onclick = listen;
   // His words fold up into a note and fly into the lemon, who plays them on.
   function fly(text) {
@@ -312,7 +322,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
     const s = window.PlantJammer?.state?.();
     try {
       await call({ request, ...what, ...(what.text ? { about: { page: s?.page ?? "", picks: (s?.picks ?? []).map(x => x.name).slice(0, 30), dish: s?.recipe?.title ?? "" } } : {}) });
-      from = null; watched.add(request); keep(); if (what.text) { fly(typed); const same = $("textarea").value.trim() === typed; idea = ""; bits = []; choose(null); if (same) { $("textarea").value = ""; store.set(DRAFT, null); } ready(); $("textarea").blur(); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
+      from = null; watched.add(request); keep(); if (what.text) { fly(typed); const same = $("textarea").value.trim() === typed; ideas = {}; choose(null); if (same) { $("textarea").value = ""; store.set(DRAFT, null); } ready(); $("textarea").blur(); $(".sheet").scrollTo({ top: 0, behavior: calm.matches ? "auto" : "smooth" }); }
     } catch (e) { say(e instanceof TypeError ? "No connection. Your words are still here." : e.message, e.out); sending = false; ready(); return; }
     sending = false; ready(); look();
   }
@@ -325,13 +335,15 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
   const lock = () => locks.push(others().map(e => [e, e.inert, e.inert = true])), unlock = () => locks.pop()?.forEach(([e, was]) => { e.inert = was; });
   const fit = () => { const v = window.visualViewport, b = $(".back"); if (alone || !v) return; b.style.top = v.offsetTop + "px"; b.style.bottom = "auto"; b.style.height = v.height + "px"; }; // the sheet stays above the keyboard
   let drawn = false;
+  // A fresh start with these words. If a look is in them, it comes back on.
+  function begin(text) { ideas = {}; bits = []; thing = null; $(".thing").hidden = true; const l = alone ? null : LOOKS.find(l => text.includes(ask(l))); wear(l); if (l) ideas.looks = ask(l); fill(text); place(); }
   function open(text, past) {
     if (!$(".back").hidden) return; if (!alone) confetti(...middle($(".open")), { n: 26, power: 9, way: -1.05, wide: .9 });
-    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; fit(); hints(); thing = worn = null; idea = ""; bits = []; $(".thing").hidden = true; go(past ? "log" : "main"); say(""); fill(typeof text === "string" ? text : $("textarea").value || (store.get(DRAFT) ?? "")); look();
-    if (alone) return; html.classList.add("editing"); if (!drawn && app()) { drawn = true; app().onDraw(() => { if (thing) requestAnimationFrame(place); }); }
+    $(".back").hidden = false; $(".open").hidden = $(".tip").hidden = true; $(".yay").hidden = true; fit(); hints(); say(""); if (typeof text === "string" || !$("textarea").value.trim()) begin(typeof text === "string" ? text : store.get(DRAFT) ?? ""); else dress(worn); go(past ? "log" : "main"); look();
+    if (alone) return; html.classList.add("editing"); place(); if (!drawn && app()) { drawn = true; app().onDraw(() => { if (thing) requestAnimationFrame(place); }); }
     $(typeof text === "string" ? "textarea" : ".sheet").focus({ preventScroll: true }); // no keyboard yet: it would cover the ideas
   }
-  function close() { hush(true); clearInterval(hint); html.classList.remove("editing"); wear(null); thing = null; place(); $(".back").hidden = true; $(".open").hidden = false; $(".open").focus({ preventScroll: true }); look(); }
+  function close() { hush(true); clearInterval(hint); html.classList.remove("editing"); dress(null); $(".mark").hidden = true; $(".back").hidden = true; $(".open").hidden = false; $(".open").focus({ preventScroll: true }); look(); }
 
   // A switch works at once: the app behind it is drawn again.
   const switches = () => [...root.querySelectorAll(".extra"), ...document.querySelectorAll("#settings [data-extra]")].forEach(b => b.setAttribute("aria-checked", PlantJammerExtras.on(b.dataset.id ?? b.dataset.extra)));
@@ -368,13 +380,13 @@ canvas{position:fixed;inset:0;width:100%;height:100%;z-index:70;pointer-events:n
 
   const fresh = () => { if ($(".tip.up span")?.textContent.startsWith("New")) try { sessionStorage.setItem(FROM, core); } catch {} alone ? location.assign("./") : location.reload(); };
   $(".open").onclick = () => open(); $(".x").onclick = close; $(".new").onclick = fresh; $(".tip").onclick = () => $(".tip").classList.contains("up") ? fresh() : open(null, true); $(".yay button").onclick = () => { $(".yay").hidden = true; };
-  $("textarea").oninput = e => { if (e.isTrusted) hush(true); ready(); store.set(DRAFT, e.target.value || null); };
+  $("textarea").oninput = e => { if (e.isTrusted) hush(true); const v = e.target.value; if (worn && !v.includes(worn[0])) { wear(null); ideas.looks = ""; root.querySelectorAll(".look").forEach(x => x.setAttribute("aria-pressed", false)); } ready(); draft(); };
   $(".send").onclick = () => { const typed = $("textarea").value.trim(); send({ text: whole(typed) }, typed); };
   const escape = e => { if (e.key !== "Escape" || alone) return; if (!$(".hi").hidden) { e.stopPropagation(); leave(); } else if (!$(".back").hidden) { e.stopPropagation(); close(); } };
   root.addEventListener("keydown", e => { escape(e); e.stopPropagation(); }); document.addEventListener("keydown", escape); // the button that had the focus may be gone
   document.addEventListener("visibilitychange", () => { if (!document.hidden) look(); else hush(); }); window.visualViewport?.addEventListener("resize", fit); window.visualViewport?.addEventListener("scroll", fit);
   // The last line of each page must not end up under the button.
-  if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}html.editing body{padding-bottom:66vh}html.editing :is(select,input){pointer-events:none}#settings{grid-column:1/-1;display:grid;gap:4px;padding-top:8px;border-top:1px solid #06392E33}#settings b{font-weight:600}#settings .wild-switch{width:100%;justify-content:space-between;text-align:left;line-height:1.2}#settings small{display:block;font-size:14px}" }));
+  if (!alone) document.head.append(Object.assign(document.createElement("style"), { textContent: "#cook .foot,#pick footer{padding-bottom:104px}html.editing body{padding-bottom:66vh}html.editing :is(body,body *){cursor:pointer}html.editing :is(select,input){pointer-events:none}#settings{grid-column:1/-1;display:grid;gap:4px;padding-top:8px;border-top:1px solid #06392E33}#settings b{font-weight:600}#settings .wild-switch{width:100%;justify-content:space-between;text-align:left;line-height:1.2}#settings small{display:block;font-size:14px}" }));
   document.body.append(host); if (alone) { $(".back").classList.add("alone-back"); return open(); }
   if (store.get(SEEN)) html.classList.remove("yours"); else greet(); look();
 });
