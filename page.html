@@ -53,6 +53,10 @@ select.on{background-color:var(--pale);border-color:var(--teal);font-weight:600}
 /* The reels after the first pick: copies of the tiles over the real ones, taken away once they have landed. */
 #reel{position:relative;z-index:1;height:0;max-width:640px;margin:0 auto;pointer-events:none}
 #reel>div{position:absolute;top:0;width:25%;overflow:hidden;background:#fff}#reel>div>div{position:relative;will-change:transform}
+/* The first time on this phone the spin says what it is. At the bottom, so the best fits stay in view. */
+#pairing{position:fixed;z-index:6;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));translate:-50% 0;width:min(340px,100% - 32px);display:grid;grid-template-columns:52px 1fr;gap:0 14px;align-items:center;padding:14px 20px 14px 14px;border-radius:24px;background:#0B5A49;color:#fff;box-shadow:0 14px 40px #06392e80;pointer-events:none}
+#pairing i{grid-row:1/3;width:52px;height:52px;border-radius:50%;background:#fff;display:grid;place-items:center}#pairing svg{width:38px;height:38px;color:#0B5A49}#pairing b{font:600 23px/1.15 "Fraunces",Georgia,serif;color:#45DFB1}#pairing span{font-size:16px;line-height:1.3}
+@media(prefers-reduced-motion:no-preference){#pairing{animation:pair-in .4s cubic-bezier(.2,1.3,.4,1)}#pairing i{animation:pair-beat .42s ease-in-out infinite alternate}#pairing.done i{animation:none}@keyframes pair-in{from{transform:translateY(40px);opacity:0}}@keyframes pair-beat{to{transform:scale(1.14)}}}
 #reel .t{width:100%;transition:none}#reel i{position:absolute;inset:0 0 auto;background:var(--pale);opacity:0;transform-origin:top}#reel i+i{background:var(--mint)}
 footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 #pick{padding-bottom:90px}
@@ -328,19 +332,33 @@ const tiles = all.map((x, i) => {
 // The first pick from the first page spins the four columns like reels, and the best fits land on top, left to right.
 // The real tiles are in place already. The reels are copies above them that let a tap through, so a tap during the spin picks what will be there.
 const calm = matchMedia("(prefers-reduced-motion:reduce)"), root = document.documentElement;
-let lanes = [], reel = null, due = 0;
+let lanes = [], reel = null, due = 0, pairing = null, told = false;
+const PAIRED = "plantjammer-paired", firstTime = () => { try { return !told && !localStorage.getItem(PAIRED); } catch { return !told; } };
+// The very first time it's also said in words: this is food pairing. First what it's doing, then what came out.
+function explain() {
+  told = true; try { localStorage.setItem(PAIRED, "1"); } catch {}
+  const x = all[stack[0]], box = el("div", { id: "pairing" }), line = el("span"); if (!x) return; box.setAttribute("role", "status"); document.body.append(box); box.append(el("i", { innerHTML: pic(x) }), el("b", { textContent: "Food pairing" }), line); line.textContent = `Matching ${lows(x)} with ${all.length - 1} ingredients`;
+  const end = () => { if (pairing?.end !== end) return; pairing = null; clearTimeout(timer); box.remove(); }; let timer = 0;
+  pairing = { end, land: () => { if (timer) return; box.classList.add("done"); line.textContent = "The best matches are on top now."; timer = setTimeout(end, 3500); } };
+}
+// On the very first pick the welcome lies over the columns. Then this waits until it lifts.
+function lifted(fn) {
+  const under = () => root.classList.contains("intro") && !root.classList.contains("intro-out"); if (!under()) return fn(0), () => {};
+  const o = new MutationObserver(() => { if (!under()) { o.disconnect(); fn(160); } }); o.observe(root, { attributeFilter: ["class"] }); return () => o.disconnect();
+}
 function spin() {
-  if (calm.matches || !root.animate) return;
+  const first = firstTime(), more = first ? 1500 : 0; // the first time it spins longer, so there's time to read
+  if (calm.matches || !root.animate) { if (first) { const off = lifted(() => { reel = null; explain(); pairing?.land(); }); if (!pairing) reel = () => { reel = null; off(); }; } return; }
   const rows = Math.max(1, Math.ceil((innerHeight - $("list").getBoundingClientRect().top) / H)), paper = getComputedStyle(document.body).backgroundColor.replace(/^(transparent|rgba\(.*, 0\))$/, "#fff"), box = el("div", { id: "reel", inert: true }), cols = [], runs = [], wide = innerWidth, ENDS = ["pointerdown", "keydown", "wheel", "resize", "visibilitychange", "pagehide"];
   // A phone's address bar sliding away is a resize too, and no reason to end it. Turning the phone is.
-  const stop = e => { if (reel !== stop || e?.type === "resize" && innerWidth === wide) return; reel = null; watch.disconnect(); ENDS.forEach(e => removeEventListener(e, stop, true)); runs.forEach(a => a.cancel()); box.remove(); try { navigator.vibrate?.(0); } catch {} };
+  const stop = e => { if (reel !== stop || e?.type === "resize" && innerWidth === wide) return; reel = null; waiting(); pairing?.land(); ENDS.forEach(e => removeEventListener(e, stop, true)); runs.forEach(a => a.cancel()); box.remove(); try { navigator.vibrate?.(0); } catch {} };
   const sure = fn => { try { fn(); } catch (e) { console.error(e); stop(); } };
   const copy = (b, k, c) => { const d = el("div", { className: c == null ? b.className : "t c" + c }, ...[...b.childNodes].map(x => x.cloneNode(true))); d.style.transform = `translateY(${k * H}px)`; if (c != null) { d.style.opacity = .55; d.lastChild.textContent = ""; } return d; };
   const play = wait => sure(() => {
     const chip = $("picks").querySelector(".p"), beat = [];
-    ENDS.forEach(e => addEventListener(e, stop, true));
+    ENDS.forEach(e => addEventListener(e, stop, true)); if (first) explain();
     cols.forEach(([c, n, col]) => {
-      const [green, flash, strip] = col.children, at = 480 + 165 * c, to = { delay: wait + at, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" };
+      const [green, flash, strip] = col.children, at = 480 + more + 165 * c, to = { delay: wait + at, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" };
       runs.push(strip.animate([{ transform: "none", easing: "cubic-bezier(.45,.45,.55,1)" }, { transform: `translateY(${-n * H - 12}px)`, offset: at / (at + 150), easing: "ease-in-out" }, { transform: `translateY(${-n * H}px)` }], { delay: wait, duration: at + 150, fill: "both" }));
       // The green comes down from the picks as a column lands.
       runs.push(green.animate({ opacity: [1, 1], transform: ["scaleY(0)", "none"] }, { ...to, duration: 260, fill: "forwards" }), flash.animate({ opacity: [.6, 0] }, { ...to, duration: 450, fill: "none" }));
@@ -351,23 +369,22 @@ function spin() {
     try { navigator.vibrate?.([0, ...beat]); } catch {}
     Promise.all(runs.map(a => a.finished)).then(stop, stop);
   });
-  // On the very first pick the welcome lies over the columns. Then they spin when it lifts.
-  const watch = new MutationObserver(() => { if (!root.classList.contains("intro") || root.classList.contains("intro-out")) { watch.disconnect(); play(160); } });
+  let waiting = () => {};
   reel = stop;
   sure(() => {
     box.setAttribute("aria-hidden", true); box.setAttribute("data-as-is", "");
     lanes.forEach((lane, c) => {
       if (!lane.length) return;
-      const n = 7 + 3 * c, land = lane.slice(0, rows), rest = lane.length > rows ? lane.slice(rows) : lane, from = Math.random() * rest.length | 0, good = land.findIndex(b => !b.classList.contains("good"));
+      const n = 7 + 3 * c + (first ? 12 : 0), land = lane.slice(0, rows), rest = lane.length > rows ? lane.slice(rows) : lane, from = Math.random() * rest.length | 0, good = land.findIndex(b => !b.classList.contains("good"));
       const top = good < 0 ? land.length : good, col = el("div", {}, el("i"), el("i"), el("div", {}, ...Array.from({ length: n }, (_, k) => copy(rest[(from + k) % rest.length], k, c)), ...land.map((b, k) => { const d = copy(b, n + k); if (k < top) d.style.background = "none"; return d; })));
       cols.push([c, n, col]); col.style.cssText = `left:${c * 25}%;height:${rows * H}px;background-color:${paper}`; col.children[0].style.height = col.children[1].style.height = top * H + "px"; box.append(col);
     });
     $("list").before(box);
-    if (root.classList.contains("intro") && !root.classList.contains("intro-out")) watch.observe(root, { attributeFilter: ["class"] }); else play(0);
+    waiting = lifted(play);
   });
 }
 function draw(toTop) {
-  cancelAnimationFrame(due); reel?.(); lanes = [[], [], [], []];
+  cancelAnimationFrame(due); reel?.(); pairing?.end(); lanes = [[], [], [], []];
   const t = performance.now(), order = altered("order", rank(all, pairs, stack, surprise, ok, plus, good)), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
   for (const r of order) {
     const { b, why, key } = tiles[r.i], c = cols[all[r.i].id];
