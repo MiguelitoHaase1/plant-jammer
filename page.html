@@ -50,6 +50,10 @@ select.on{background-color:var(--pale);border-color:var(--teal);font-weight:600}
 .t.wild{background:#FFF1B8}.t.wild small{color:#6B4A00}
 .t:active{background:var(--mint)}
 .t.gone{opacity:0;pointer-events:none;visibility:hidden}
+/* The reels after the first pick: copies of the tiles over the real ones, taken away once they have landed. */
+#reel{position:relative;z-index:1;height:0;max-width:640px;margin:0 auto;pointer-events:none}
+#reel>div{position:absolute;top:0;width:25%;overflow:hidden;background:#fff}#reel>div>div{position:relative;will-change:transform}
+#reel .t{width:100%;transition:none}#reel i{position:absolute;inset:0 0 auto;background:var(--pale);opacity:0;transform-origin:top}#reel i+i{background:var(--mint)}
 footer{font-size:14px;color:var(--soft);padding:18px 16px 40px}
 #pick{padding-bottom:90px}
 #go{position:fixed;right:max(18px,env(safe-area-inset-right),calc(50vw - 302px));bottom:max(26px,env(safe-area-inset-bottom));z-index:6;width:76px;height:76px;border-radius:50%;background:var(--deep);color:#fff;box-shadow:0 5px 18px #06392e55;display:grid;place-items:center;transition:transform .2s}
@@ -321,12 +325,54 @@ const tiles = all.map((x, i) => {
   b.querySelector("b").textContent = x.name; b.onclick = () => { add(i); draw(true); };
   $("list").append(b); return { b, why: b.querySelector("small"), key: (x.name + "\n" + talk.tr(x.name).replace(/\u00AD/g, "")).toLowerCase() };
 });
+// The first pick from the first page spins the four columns like reels, and the best fits land on top, left to right.
+// The real tiles are in place already. The reels are copies above them that let a tap through, so a tap during the spin picks what will be there.
+const calm = matchMedia("(prefers-reduced-motion:reduce)"), root = document.documentElement;
+let lanes = [], reel = null, due = 0;
+function spin() {
+  if (calm.matches || !root.animate) return;
+  const rows = Math.max(1, Math.ceil((innerHeight - $("list").getBoundingClientRect().top) / H)), box = el("div", { id: "reel", inert: true }), cols = [], runs = [], wide = innerWidth, ENDS = ["pointerdown", "keydown", "wheel", "resize", "visibilitychange", "pagehide"];
+  // A phone's address bar sliding away is a resize too, and no reason to end it. Turning the phone is.
+  const stop = e => { if (reel !== stop || e?.type === "resize" && innerWidth === wide) return; reel = null; watch.disconnect(); ENDS.forEach(e => removeEventListener(e, stop, true)); runs.forEach(a => a.cancel()); box.remove(); try { navigator.vibrate?.(0); } catch {} };
+  const sure = fn => { try { fn(); } catch (e) { console.error(e); stop(); } };
+  const copy = (b, k, c) => { const d = el("div", { className: c == null ? b.className : "t c" + c }, ...[...b.childNodes].map(x => x.cloneNode(true))); d.style.transform = `translateY(${k * H}px)`; if (c != null) { d.style.opacity = .55; d.lastChild.textContent = ""; } return d; };
+  const play = wait => sure(() => {
+    const chip = $("picks").querySelector(".p"), beat = [];
+    ENDS.forEach(e => addEventListener(e, stop, true));
+    cols.forEach(([c, n, col]) => {
+      const [green, flash, strip] = col.children, at = 480 + 165 * c, to = { delay: wait + at, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" };
+      runs.push(strip.animate([{ transform: "none", easing: "cubic-bezier(.45,.45,.55,1)" }, { transform: `translateY(${-n * H - 12}px)`, offset: at / (at + 150), easing: "ease-in-out" }, { transform: `translateY(${-n * H}px)` }], { delay: wait, duration: at + 150, fill: "both" }));
+      // The green comes down from the picks as a column lands.
+      runs.push(green.animate({ opacity: [1, 1], transform: ["scaleY(0)", "none"] }, { ...to, duration: 260, fill: "forwards" }), flash.animate({ opacity: [.6, 0] }, { ...to, duration: 450, fill: "none" }));
+      [...strip.children].slice(n).forEach((d, k) => d.lastChild.textContent && runs.push(d.lastChild.animate({ opacity: [0, 1], transform: ["translateY(7px) scale(.85)", "none"] }, { ...to, delay: to.delay + 30 + k * 50, duration: 240 })));
+      if (chip) runs.push(chip.animate({ transform: ["none", "scale(1.14)", "none"] }, { ...to, delay: to.delay - 50, duration: 210, fill: "none" }));
+      beat.push(beat.length ? 157 : wait + at, 8);
+    });
+    try { navigator.vibrate?.([0, ...beat]); } catch {}
+    Promise.all(runs.map(a => a.finished)).then(stop, stop);
+  });
+  // On the very first pick the welcome lies over the columns. Then they spin when it lifts.
+  const watch = new MutationObserver(() => { if (!root.classList.contains("intro") || root.classList.contains("intro-out")) { watch.disconnect(); play(160); } });
+  reel = stop;
+  sure(() => {
+    box.setAttribute("aria-hidden", true); box.setAttribute("data-as-is", "");
+    lanes.forEach((lane, c) => {
+      if (!lane.length) return;
+      const n = 7 + 3 * c, land = lane.slice(0, rows), rest = lane.length > rows ? lane.slice(rows) : lane, from = Math.random() * rest.length | 0, good = land.findIndex(b => !b.classList.contains("good"));
+      const top = good < 0 ? land.length : good, col = el("div", {}, el("i"), el("i"), el("div", {}, ...Array.from({ length: n }, (_, k) => copy(rest[(from + k) % rest.length], k, c)), ...land.map((b, k) => { const d = copy(b, n + k); if (k < top) d.style.background = "none"; return d; })));
+      cols.push([c, n, col]); col.style.cssText = `left:${c * 25}%;height:${rows * H}px`; col.children[0].style.height = col.children[1].style.height = top * H + "px"; box.append(col);
+    });
+    $("list").before(box);
+    if (root.classList.contains("intro") && !root.classList.contains("intro-out")) watch.observe(root, { attributeFilter: ["class"] }); else play(0);
+  });
+}
 function draw(toTop) {
+  cancelAnimationFrame(due); reel?.(); lanes = [[], [], [], []];
   const t = performance.now(), order = altered("order", rank(all, pairs, stack, surprise, ok, plus, good)), ms = performance.now() - t, q = $("find").value.trim().toLowerCase(), down = [0, 0, 0, 0], shown = new Set();
   for (const r of order) {
     const { b, why, key } = tiles[r.i], c = cols[all[r.i].id];
     if (q && !key.includes(q)) continue;
-    shown.add(r.i);
+    shown.add(r.i); lanes[c].push(b);
     const bad = r.why.startsWith("fights"), kind = !stack.length ? "" : r.wild ? " wild" : bad ? " low bad" : r.fit >= 0.7 || down[c] < 2 && r.fit >= 0.45 ? " good" : r.fit < 0.45 ? " low" : "";
     b.style.transform = `translate(${c * 100}%,${down[c]++ * H}px)`; b.className = "t c" + c + kind;
     why.textContent = r.wild ? "wild card" : r.fit < 0.45 && !bad ? "" : r.why;
@@ -336,7 +382,7 @@ function draw(toTop) {
   // home: the lemon was tapped. Then the picks wait behind "Back to your picks", and no filter takes anything off the page.
   const from = home ? altered("order", rank(all, pairs, [], false)) : order, first = q || !home && (stack.length || every || cuisine || dish || surprise) ? [] : START.map(id => from.find(r => all[r.i].id === id)).filter(Boolean).slice(0, 12);
   document.documentElement.classList.toggle("start", !!first.length);
-  $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => { stack = []; tiles[i].b.onclick(); document.querySelector("h1").focus({ preventScroll: true }); } }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
+  $("start-grid").replaceChildren(...first.map(({ i }) => { const b = el("button", { className: "c" + cols[all[i].id], innerHTML: pic(all[i]), onclick: () => { stack = []; tiles[i].b.onclick(); due = requestAnimationFrame(spin); document.querySelector("h1").focus({ preventScroll: true }); } }, el("span", { textContent: all[i].name, lang: talk.lang })); b.setAttribute("aria-label", "Start with " + lows(all[i])); return b; }));
   $("start-all").textContent = stack.length ? "Back to your picks" : "or see them all";
   // What you picked sits on top of its own column, so you see at once what the dish has and lacks.
   $("picks").hidden = !stack.length;

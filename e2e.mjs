@@ -41,6 +41,45 @@ for (const name of ["chromium", "webkit"].filter(n => !only.length || only.inclu
       await page.click("#tune"); await page.selectOption("#dish", "soup"); await page.locator("#list").waitFor(); await page.click("#untune"); await page.locator("#start").waitFor();
       await page.close();
     });
+    await run("the first pick spins the columns like reels: each time from the first page, over tiles that are already in place, and nowhere else", async () => {
+      const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-GB" }), reel = page.locator("#reel"); page.setDefaultTimeout(6000); const errors = []; page.on("pageerror", e => errors.push(e.message));
+      await page.addInitScript(() => { window.reels = 0; new MutationObserver(l => l.forEach(m => m.addedNodes.forEach(n => n.id === "reel" && window.reels++))).observe(document, { childList: true, subtree: true }); });
+      const reels = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(window.reels))))), names = () => page.evaluate(() => PlantJammer.state().picks.map(x => x.name).join());
+      const moving = () => page.evaluate(() => document.getAnimations().filter(a => a.effect.target.closest("#reel")).length), gone = () => reel.waitFor({ state: "detached", timeout: 2600 });
+      // What a tap does at once, in the same breath: the pick, the order and the green are final before anything moves.
+      const tap = name => page.evaluate(name => { [...document.querySelectorAll("#start-grid button")].find(b => b.innerText === name).click(); const top = [...document.querySelectorAll("#list .t:not(.gone)")].filter(b => b.style.transform.endsWith(" 0px)")); return { picks: PlantJammer.state().picks.map(x => x.name).join(), start: document.documentElement.classList.contains("start"), top: top.map(b => b.innerText), good: top.filter(b => b.classList.contains("good")).length }; }, name);
+      const left = () => page.evaluate(() => [document.querySelectorAll("#reel").length, document.getAnimations().filter(a => a.effect.target.closest("#pick,.dock")).length, document.getElementById("pick").children.length].join());
+      // The very first pick: the welcome lies over the columns, so the reels wait under it and spin when it lifts.
+      await page.goto(a.url); await page.locator("#start-grid button").first().waitFor(); const clean = await left();
+      await tap("Tomato"); await page.locator("#intro-all").waitFor(); await reel.waitFor({ state: "attached" }); await page.waitForTimeout(500); assert.equal(await moving(), 0, "they wait for the welcome"); assert.equal(await names(), "Tomato");
+      await page.click("#intro-all"); assert.ok(await moving() > 4, "they spin as the welcome lifts"); await gone(); assert.equal(await left(), clean, "nothing is left behind");
+      // Every time after that, at once.
+      await page.click("#picks button"); await page.locator("#start").waitFor(); const t0 = Date.now(), now = await tap("Potato");
+      assert.equal(now.picks, "Potato"); assert.equal(now.start, false); assert.equal(now.top.length, 4); assert.ok(now.good >= 3, "the best fits are on top and green");
+      await reel.waitFor({ state: "attached" }); assert.ok(await moving() > 4);
+      const copy = await page.evaluate(() => { const r = document.getElementById("reel"); return { hidden: r.getAttribute("aria-hidden"), asIs: r.hasAttribute("data-as-is"), reach: r.querySelectorAll("button,a,input,[tabindex]").length, text: [...r.querySelectorAll(".t")].map(d => d.innerText), inList: !!r.closest("#list"), many: r.querySelectorAll("*").length }; });
+      assert.equal(copy.hidden, "true"); assert.ok(copy.asIs && !copy.reach && !copy.inList); for (const x of now.top) assert.ok(copy.text.includes(x), `${x.replace("\n", ", ")} lands on top`);
+      await gone(); const took = Date.now() - t0; assert.ok(took > 900 && took < 2400, `it took ${took} ms`); assert.equal(await left(), clean); assert.equal(await reels(), 2);
+      // A tap while they spin ends it at once, and picks what is at that spot when they have landed.
+      await page.click("#picks button"); await tap("Carrot"); await reel.waitFor({ state: "attached" }); await page.waitForTimeout(150);
+      const spot = await page.evaluate(() => { const y = document.getElementById("list").getBoundingClientRect().top + 128 * 1.5, b = document.elementFromPoint(244, y); return { y, name: b.closest("#list .t")?.dataset.name }; }); assert.ok(spot.name, "the tap reaches the real tile");
+      await page.mouse.click(244, spot.y); assert.equal(await reel.count(), 0); assert.equal(await names(), "Carrot," + spot.name);
+      // It ends at once when the page turns, is put away, or something else draws the columns.
+      for (const end of [() => page.setViewportSize({ width: 844, height: 390 }), () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange", { bubbles: true }))), () => page.keyboard.press("Tab"), () => page.click("#home"), () => page.evaluate(() => PlantJammer.pick("leek"))]) {
+        await page.setViewportSize({ width: 390, height: 844 }); await page.evaluate(() => PlantJammer.clear()); await page.locator("#start").waitFor(); await tap("Rice"); await reel.waitFor({ state: "attached" }); await end(); await reel.waitFor({ state: "detached", timeout: 400 });
+      }
+      // Nowhere else: a tap in the columns, all of them, back to the picks, a search, a filter, a pick from code, opening the app again, coming back from Flavour.
+      const before = await reels(); await page.evaluate(() => PlantJammer.clear()); await page.click("#start-all"); await page.locator("#list .t:not(.gone)").first().click(); assert.equal((await names()).split(",").length, 1);
+      await page.click("#home"); await page.getByRole("button", { name: "Back to your picks" }).click(); await page.locator("#list").waitFor(); assert.equal(await reels(), before);
+      await page.evaluate(() => PlantJammer.clear()); await page.click("#look"); await page.fill("#find", "haz"); await page.locator("#list .t:not(.gone)", { hasText: "Hazelnut" }).waitFor(); await page.fill("#find", ""); await page.click("#look");
+      await page.click("#tune"); await page.selectOption("#dish", "soup"); await page.locator("#list").waitFor(); await page.click("#untune"); await page.locator("#start").waitFor();
+      await page.evaluate(() => ["potato", "leek", "thyme"].forEach(PlantJammer.pick)); await page.locator("#go").waitFor(); assert.equal(await reels(), before);
+      await page.click("#go"); await page.locator("#cook").waitFor(); await page.goBack(); await page.locator("#list").waitFor(); assert.equal(await reels(), before);
+      await page.reload(); await page.locator("#list").waitFor(); assert.equal(await reels(), 0);
+      // Asked for less motion: the columns are simply there.
+      await page.emulateMedia({ reducedMotion: "reduce" }); await page.evaluate(() => PlantJammer.clear()); await page.locator("#start").waitFor(); assert.equal((await tap("Tomato")).picks, "Tomato"); await page.locator("#list").waitFor(); assert.equal(await reels(), 0);
+      assert.deepEqual(errors, []); await page.close();
+    });
     await run("the lemon in the bar goes to the first page: one tap back to the picks, or a new start", async () => {
       for (const [site, own] of [[a, false], [b, true]]) {
         const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: "en-GB" }), picks = () => page.evaluate(() => PlantJammer.state().picks.map(x => x.id).join()); page.setDefaultTimeout(6000); await page.addInitScript(() => { localStorage.setItem("plantjammer-intro", "2"); localStorage.setItem("plantjammer-yours", "1"); });
