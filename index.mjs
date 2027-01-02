@@ -132,9 +132,9 @@ function withPolicy(html) {
 
 /**
  * The installable app, static files only, in `out` (emptied first).
- * variant: see VARIANTS.md. extension: a layer between the core and the variant, see VARIANTS.md. count: count opens on Vercel (never with a variant). build: a name for this build, shown to the feedback panel.
+ * variant: see VARIANTS.md. extension: a layer between the core and the variant, see VARIANTS.md. count: count opens on Vercel (never with a variant). site: the public address, like https://example.com, for the picture a shared link shows (never with a variant). build: a name for this build, shown to the feedback panel.
  */
-export function buildApp({ out, variant = null, extension = null, count = false, build = version }) {
+export function buildApp({ out, variant = null, extension = null, count = false, site = null, build = version }) {
   if (!out) throw new Error("out: where should the app go?");
   const to = f => join(out, f), feedback = variant?.feedback;
   const said = readWelcome(variant?.welcome), panel = ({ url, login, open = false }) => `<script id="feedback">(${script(read("feedback.js").replace(/^\/\/.*\n/gm, "").trim().replace(/;$/, ""))})(${safeJson({ url, login, open, build, core: version, news: NEWS[version] ?? "", welcome: said, extras: open ? [] : readExtension(extension).extras.map(({ id, name, about, icon }) => ({ id, name, about, icon })) })})</script>`;
@@ -148,6 +148,12 @@ export function buildApp({ out, variant = null, extension = null, count = false,
 <meta name="theme-color" content="${color}"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${esc(short)}">
 <style>${face("Work Sans", "work-sans", "400 600")}${face("Fraunces", "fraunces", 600)}${face("Fraunces", "fraunces-italic", 500, "italic")}</style>
 <script>${PHONE}</script>`);
+  if (site && !variant) {
+    if (!/^https:\/\/[a-z0-9.-]+\.[a-z]+$/.test(site)) throw new Error("site must look like https://example.com");
+    const tags = { "og:type": "website", "og:site_name": name, "og:title": name, "og:description": "Tap what you’ve got. See what goes with it. Get a recipe. Free, and works offline.", "og:url": `${site}/`, "og:image": `${site}/share.jpg`, "og:image:type": "image/jpeg", "og:image:width": 1200, "og:image:height": 630, "og:image:alt": "Plant Jammer on two phones: pick what you have, and get a recipe" };
+    html = once(html, "</title>", `</title>\n${Object.entries(tags).map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join("")}<meta name="twitter:card" content="summary_large_image">`, "end of title");
+    copyFileSync(at("pwa/share.jpg"), to("share.jpg")); // not in the offline list below: only the sites that show the link need it
+  }
   if (count && !variant) {
     html = once(html, "</head>", `<script id="count">${COUNT}</script><script defer src="/_vercel/insights/script.js" data-disable-auto-track="1"></script></head>`);
     html = once(html, "with Claude. It all runs on your phone. ", "with Claude. It all runs on your phone. The app counts how often it's opened, without cookies and without what you pick. ");
